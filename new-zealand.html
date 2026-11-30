@@ -316,6 +316,8 @@
   .mc-set output{ display:block; margin-top:10px; font-weight:600; font-variant-numeric:tabular-nums; }
   #mcOut{ transition:opacity .15s; }
   #mcOut.busy{ opacity:.4; pointer-events:none; }
+  #mapCard.busy .mapwrap, #mapCard.busy .mlegend{ opacity:.4; pointer-events:none; }
+  .mapnote{ text-align:center; margin:8px 0 0; }
   .mc-bar{ display:flex; height:26px; border-radius:6px; overflow:hidden; background:var(--empty); box-shadow:inset 0 0 0 1px var(--line-strong); }
   .mc-bar i{ display:block; height:100%; min-width:0; }
   .mc-leg{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px 22px; margin-top:16px; font-size:.76rem; font-weight:600; font-variant-numeric:tabular-nums; }
@@ -351,6 +353,26 @@
   #mcHist text{ fill:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
   @media (max-width:520px){ .mc-sets{ grid-template-columns:1fr; } }
   .src{ text-align:center; font-size:.7rem; color:var(--muted); margin:4px 0 0; line-height:1.5; }
+  .view{ display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .view[hidden]{ display:none!important; }
+  .outcome{
+    display:flex; flex-direction:column; gap:14px; min-width:0; padding:10px;
+    background:var(--hatch); border:1px solid var(--line-strong); border-radius:18px;
+  }
+  .vb-cap{ text-align:center; font-size:.66rem; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); margin:3px 0 5px; }
+  .viewbar{
+    background:var(--card); border:1px solid var(--line-strong); border-radius:14px;
+    padding:5px 5px 5px; box-shadow:0 2px 8px rgba(20,24,30,.12);
+  }
+  .vb-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .vtab{
+    min-height:46px; padding:8px 10px; border:0; border-radius:10px; background:transparent; color:var(--muted);
+    font-size:1rem; font-weight:650; line-height:1.2; cursor:pointer; text-align:center;
+    transition:background .15s, color .15s;
+  }
+  .vtab:hover{ color:var(--ink); background:var(--btn); }
+  .vtab[aria-pressed="true"]{ background:var(--btn-on); color:var(--btn-on-ink); }
+  @media (prefers-reduced-motion: reduce){ .vtab{ transition:none; } }
 </style>
 
 <div class="wrap">
@@ -427,6 +449,20 @@
     <div class="btn-row"><button class="btn" id="resetBtn" type="button">Reset</button></div>
   </section>
 
+  <div class="outcome">
+  <div class="viewbar" id="viewbar">
+    <div class="vb-cap">Select model</div>
+    <div class="vb-tabs" id="viewTabs" role="tablist" aria-label="View">
+      <button class="vtab" type="button" role="tab" id="tabResults" data-view="results" aria-controls="viewResults" aria-selected="true" aria-pressed="true">
+        <span>Projected results</span>
+      </button>
+      <button class="vtab" type="button" role="tab" id="tabProb" data-view="prob" aria-controls="viewProb" aria-selected="false" aria-pressed="false">
+        <span>Probability model</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="view" id="viewResults" role="tabpanel" aria-labelledby="tabResults">
   <section class="card">
     <h2>Projected results</h2>
     <svg class="hemi" id="hemicycle" role="img" aria-label="Projected parliament hemicycle" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -444,8 +480,8 @@
     <div class="cfoot" id="cfoot"></div>
   </section>
 
-  <section class="card">
-    <h2>Projected results map</h2>
+  <section class="card" id="mapCard">
+    <h2 id="mapTitle">Projected results map</h2>
     <div class="rollrow"><div class="seg" id="rollBtns" role="group" aria-label="Electorate roll"></div></div>
     <div class="btns" id="modeBtns" style="margin-top:8px"></div>
     <div class="mapwrap" id="mapWrap">
@@ -460,6 +496,9 @@
     <div class="mlegend" id="mapLegend"></div>
   </section>
 
+  </div>
+
+  <div class="view" id="viewProb" role="tabpanel" aria-labelledby="tabProb" hidden>
   <section class="card mc" id="mcCard">
     <div class="mc-prog" id="mcProgWrap" aria-hidden="true"><i id="mcProg"></i></div>
     <h2>Probability model</h2>
@@ -496,6 +535,10 @@
       <svg id="mcHist" viewBox="0 0 600 190" role="img" aria-label="Seat distribution histogram" xmlns="http://www.w3.org/2000/svg"></svg>
     </div>
   </section>
+
+  </div>
+
+  </div>
 
   <p class="src">Sources: Electoral Commission (2026 general election official results, including special and overseas votes); Stats NZ (General and Māori electorate boundaries 2025, clipped to the Territorial Authority 2025 coastline; national population estimates at 30 June 2026); Freedom House (Freedom in the World 2026); Natural Earth via world-atlas (world map); flag-icons (flag).</p>
 </div>
@@ -684,7 +727,7 @@ function electorateResult(ename, shares, noise, lean){
 const BY_ELECTION_SEATS = [];
 
 function computeAll(inputShares, opts){
-  const noise = opts && opts.noise, lean = !!(opts && opts.lean);
+  const noise = opts && opts.noise, lean = !!(opts && opts.lean), onWin = opts && opts.onWin;
   const s = inputShares || shares;
   const oth = 100 - MODELLED.reduce((a,p)=>a+s[p],0);
   const effShares = Object.assign({}, s, {OTH: oth});
@@ -700,6 +743,7 @@ function computeAll(inputShares, opts){
     const res = electorateResult(e, effShares, noise, lean);
     const win = lean ? res : res.winner;
     electorateSeats[win] = (electorateSeats[win]||0)+1;
+    if(onWin) onWin(e, win);
     if(!lean){
       electorateWinners[e] = res;
       const orig = DATA[e].winner;
@@ -765,13 +809,16 @@ function computeAll(inputShares, opts){
 const MC_PARTIES = MODELLED.concat(MINOR_PARTIES, ['IND']);
 const MC_SEED = 0x2545F491;
 const MC_CAP = 260;
+const ENAMES = Object.keys(DATA), EIDX = {}, PIDX = {};
+ENAMES.forEach((e,i)=>{ EIDX[e] = i; });
+MC_PARTIES.forEach((p,k)=>{ PIDX[p] = k; });
 function mcRng(seed){
   let a = seed >>> 0;
   return ()=>{ a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t>>>15), t|1); t ^= t + Math.imul(t ^ (t>>>7), t|61); return ((t ^ (t>>>14))>>>0)/4294967296; };
 }
 function mcGauss(rng){ const u1 = 1 - rng(), u2 = rng(); return Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2); }
 // one run: perturb national shares (log-normal, renormalised), then project with per-seat noise
-function mcRun(i, central, voteErr, seatErr){
+function mcRun(i, central, voteErr, seatErr, onWin){
   const rng = mcRng(i + MC_SEED);
   let s = central;
   if(voteErr > 0){
@@ -783,7 +830,7 @@ function mcRun(i, central, voteErr, seatErr){
     MODELLED.forEach((p,j)=>{ s[p] = vals[j]/tot*100; });
   }
   const noise = seatErr > 0 ? (f)=> mcGauss(rng)*seatErr*f : null;
-  return computeAll(s, {noise, lean:true});
+  return computeAll(s, {noise, lean:true, onWin});
 }
 function mcSeatsOf(r){ return MC_PARTIES.map(p=> p==='IND' ? (r.electorateSeats.IND||0) : (r.totalSeats[p]||0)); }
 function mcPct(counts, N, q){ let c = 0; for(let v=0; v<counts.length; v++){ c += counts[v]; if(c >= q*N) return v; } return counts.length-1; }
@@ -1256,12 +1303,15 @@ function hideTip(){
 }
 
 function showTip(ename, res, pathEl, evt){
+  showTipRows(ename, tooltipRows(res).map(x=>({p:x.p, txt:f1(x.s)+'%', win:x.p===res.winner})), pathEl, evt);
+}
+function showTipRows(ename, rows, pathEl, evt){
   document.querySelectorAll('#electorateMap path.sel').forEach(el=>el.classList.remove('sel'));
   pathEl.classList.add('sel');
   pinned = ename;
   const t = $('mapTooltip');
   t.innerHTML = `<div class="tt"><span>${ename}</span></div>` +
-    tooltipRows(res).map(x=>`<div class="tr${x.p===res.winner?' win':''}"><i class="sw" style="background:${hexOf(x.p)}"></i>${PARTY_INFO[x.p].abbr}<em>${f1(x.s)}%</em></div>`).join('');
+    rows.map(x=>`<div class="tr${x.win?' win':''}"><i class="sw" style="background:${hexOf(x.p)}"></i>${PARTY_INFO[x.p].abbr}<em>${x.txt}</em></div>`).join('');
   t.style.display = 'block';
   const wr = $('mapWrap').getBoundingClientRect();
   const tw = t.offsetWidth, th = t.offsetHeight;
@@ -1289,6 +1339,21 @@ function renderMapButtons(r){
     b.addEventListener('click', ()=>{ currentMapSet = k; hideTip(); renderMap(lastResult); });  /* zoom + pan are kept: both maps share one coordinate system */
     rolls.appendChild(b);
   });
+  if(mapView === 'prob'){
+    const modes = $('modeBtns');
+    modes.innerHTML = '';
+    const list = mc.res ? probMapParties(mc.res) : [];
+    if(probMode !== 'winner' && !list.includes(probMode)) probMode = 'winner';
+    [['winner','Most likely']].concat(list.map(p=>[p, PARTY_INFO[p].abbr])).forEach(([k,t])=>{
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn';
+      if(PARTY_INFO[k]){ b.innerHTML = `<i class="sw" style="background:${hexOf(k)}"></i>${t}`; b.title = lbl(k); } else b.textContent = t;
+      b.setAttribute('aria-pressed', probMode===k ? 'true':'false');
+      b.addEventListener('click', ()=>{ probMode = k; hideTip(); renderMap(lastResult); });
+      modes.appendChild(b);
+    });
+    return;
+  }
   const strength = MODELLED.concat(MINOR_PARTIES)
     .filter(p=> ELECTORATE_PARTIES.includes(p) || (r.totalSeats[p]||0) > 0)
     .sort((a,b)=>(r.totalSeats[b]||0)-(r.totalSeats[a]||0));
@@ -1307,6 +1372,8 @@ function renderMapButtons(r){
 
 function renderMap(r){
   lastResult = r;
+  mapChrome();
+  if(mapView === 'prob') return renderProbMap();
   renderMapButtons(r);
   const svg = $('electorateMap');
   const paths = MAP_DATA[currentMapSet];
@@ -1356,11 +1423,79 @@ function renderMap(r){
 }
 
 
+
+// ---- probability map (shares the one map card, moved between the two views) ----
+let mapView = 'results', probMode = 'winner';
+function mapChrome(){
+  const prob = mapView === 'prob';
+  $('mapTitle').textContent = prob ? 'Constituency winner probabilities' : 'Projected results map';
+}
+function probTxt(c, N){            // one decimal; never claim a flat 100% or 0% from a finite number of runs
+  const v = c/N*100;
+  if(c >= N) return '>99.9%';
+  if(v < 0.05) return '<0.1%';
+  return Math.min(v, 99.9).toFixed(1) + '%';
+}
+function probMapParties(r){
+  if(r.mapParties) return r.mapParties;
+  const {N, P, ewin} = r, tot = new Float64Array(P), top = new Float64Array(P);
+  for(let e=0;e<ENAMES.length;e++) for(let k=0;k<P;k++){ const c = ewin[e*P+k]; tot[k] += c; if(c > top[k]) top[k] = c; }
+  const list = [];
+  for(let k=0;k<P;k++) if(top[k]/N >= 0.005) list.push(k);
+  list.sort((a,b)=>tot[b]-tot[a]);
+  return r.mapParties = list.map(k=>MC_PARTIES[k]);
+}
+function renderProbMap(){
+  renderMapButtons(lastResult);
+  const svg = $('electorateMap'), lg = $('mapLegend');
+  svg.innerHTML = '';
+  MAPV.layer = document.createElementNS(NS,'g');
+  svg.appendChild(MAPV.layer);
+  if(!MAPV.ready) mapGoFit(true); else mapSet(MAPV.s, MAPV.tx, MAPV.ty);
+  hideTip();
+  const r = mc.res;
+  if(!r){ lg.innerHTML = '<span class="sub">Running the model…</span>'; return; }
+  const {N, P, ewin} = r, paths = MAP_DATA[currentMapSet];
+  const certain = t => 22 + 78*Math.min(1, Math.max(0, (t - 0.34)/0.66));   // 34% -> pale, 100% -> solid
+  const seen = new Set();
+  Object.keys(paths).filter(e=>EIDX[e] !== undefined).forEach(e=>{
+    const base = EIDX[e]*P;
+    let best = 0, bk = 0;
+    for(let k=0;k<P;k++){ const c = ewin[base+k]; if(c > best){ best = c; bk = k; } }
+    const pw = MC_PARTIES[bk];
+    const el = document.createElementNS(NS,'path');
+    el.setAttribute('d', paths[e]);
+    if(probMode === 'winner'){ el.style.fill = mix(hexOf(pw), certain(best/N)); seen.add(pw); }
+    else { const t = ewin[base+PIDX[probMode]]/N; el.style.fill = mix(hexOf(probMode), 6 + 94*t); }
+    el.addEventListener('click', evt=>{
+      evt.stopPropagation();
+      if(dragMoved) return;
+      if(pinned === e){ hideTip(); return; }
+      const rows = [];
+      for(let k=0;k<P;k++){ const c = ewin[base+k]; if(c > 0) rows.push({p:MC_PARTIES[k], c}); }
+      rows.sort((a,b)=>b.c-a.c);
+      const shown = rows.filter(x=>x.c/N >= 0.01 || x === rows[0]);
+      const rest = rows.length - shown.length;
+      showTipRows(e, shown.map(x=>({p:x.p, win:x === rows[0], txt:probTxt(x.c, N)})), el, evt);
+      if(rest > 0){ const tt = $('mapTooltip'); tt.insertAdjacentHTML('beforeend', `<div class="tr" style="color:var(--muted)">${rest} other${rest===1?'':'s'}<em>&lt;1%</em></div>`); }
+    });
+    MAPV.layer.appendChild(el);
+  });
+  if(probMode === 'winner'){
+    const order = [...seen].sort((a,b)=>(r.mapParties ? 0 : 0) || MC_PARTIES.indexOf(a) - MC_PARTIES.indexOf(b));
+    lg.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%"><div class="legend" style="margin:0">${order.map(p=>`<span><i class="sw" style="background:${hexOf(p)}"></i>${PARTY_INFO[p].abbr}</span>`).join('')}</div>` +
+      `<div class="cbar2"><i style="background:linear-gradient(to right, ${mix('var(--ink)',22)}, var(--ink))"></i><div><span>Closer contest</span><span>Near-certain</span></div></div></div>`;
+  } else {
+    const h = hexOf(probMode);
+    lg.innerHTML = `<div class="cbar2"><i style="background:linear-gradient(to right, ${mix(h,6)}, ${h})"></i><div><span>0%</span><span>50%</span><span>100%</span></div></div>`;
+  }
+}
+
 // ---- probability model UI ----
 const mc = {runs:1000, voteErr:10, seatErr:3, sig:'', timer:null, job:null, res:null, coal:new Set(), histP:null, hover:null};
 const mcf0 = v => v >= 1 ? String(Math.round(v)) : '<1';
 function mcSignature(){ return JSON.stringify([MODELLED.map(p=>shares[p].toFixed(6)), mc.runs, mc.voteErr, mc.seatErr]); }
-function mcSetBusy(on){ $('mcOut').classList.toggle('busy', on); $('mcProgWrap').classList.toggle('on', on); if(!on) $('mcProg').style.width = '0'; }
+function mcSetBusy(on){ $('mcOut').classList.toggle('busy', on); $('mapCard').classList.toggle('busy', on && mapView === 'prob'); $('mcProgWrap').classList.toggle('on', on); if(!on) $('mcProg').style.width = '0'; }
 function mcSchedule(){
   const sig = mcSignature();
   if(sig === mc.sig) return;
@@ -1379,18 +1514,21 @@ function mcStart(){
   const job = {cancel:false, i:0};
   mc.job = job;
   const seats = new Int16Array(N*P), house = new Int16Array(N);
+  const ewin = new Uint16Array(ENAMES.length*P);              // per-seat win counts: seat x party
+  const collect = (e, w)=>{ const k = PIDX[w]; if(k !== undefined) ewin[EIDX[e]*P+k]++; };
   const put = (i, r)=>{ const v = mcSeatsOf(r); for(let k=0;k<P;k++) seats[i*P+k] = v[k]; house[i] = r.houseSize; };
   mcSetBusy(true);
   if(voteErr === 0 && seatErr === 0){                        // zero error: compute once, reuse
     for(let i=0;i<N;i++) put(i, base);
-    return mcFinish(job, {N, P, seats, house, need});
+    computeAll(central, {lean:true, onWin:(e, w)=>{ const k = PIDX[w]; if(k !== undefined) ewin[EIDX[e]*P+k] += N; }});
+    return mcFinish(job, {N, P, seats, house, need, ewin});
   }
   (function step(){
     if(job.cancel) return;
     const t0 = performance.now();
-    while(job.i < N && performance.now() - t0 < 25){ put(job.i, mcRun(job.i, central, voteErr, seatErr)); job.i++; }
+    while(job.i < N && performance.now() - t0 < 25){ put(job.i, mcRun(job.i, central, voteErr, seatErr, collect)); job.i++; }
     $('mcProg').style.width = (job.i/N*100) + '%';
-    if(job.i < N) setTimeout(step, 0); else mcFinish(job, {N, P, seats, house, need});
+    if(job.i < N) setTimeout(step, 0); else mcFinish(job, {N, P, seats, house, need, ewin});
   })();
 }
 function mcFinish(job, d){
@@ -1446,6 +1584,7 @@ function mcRender(){
     }).join('');
   mcRenderCoal();
   mcRenderHist();
+  if(mapView === 'prob') renderMap(lastResult);
 }
 function mcChips(boxId, list, isOn, onClick){
   const box = $(boxId); box.innerHTML = '';
@@ -1555,6 +1694,23 @@ function render(){
   renderMap(r);
   mcSchedule();
 }
+
+// ---- view tabs ----
+(function(){
+  const tabs=[...document.querySelectorAll('#viewTabs .vtab')];
+  const panels={results:document.getElementById('viewResults'),prob:document.getElementById('viewProb')};
+  tabs.forEach(b=>b.addEventListener('click',()=>{
+    const v=b.dataset.view;
+    tabs.forEach(t=>{const on=t===b;t.setAttribute('aria-pressed',on);t.setAttribute('aria-selected',on);});
+    for(const k in panels) panels[k].hidden = k!==v;
+    mapView = v;
+    (v === 'prob' ? panels.prob : panels.results).appendChild($('mapCard'));
+    if(v === 'results'){ $('mapCard').classList.remove('busy'); }
+    else $('mapCard').classList.toggle('busy', $('mcOut').classList.contains('busy'));
+    if(lastResult) renderMap(lastResult);
+    window.dispatchEvent(new Event('resize'));
+  }));
+})();
 
 buildSliders();
 render();
