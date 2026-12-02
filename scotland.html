@@ -1366,7 +1366,7 @@ function Histogram({ row, n }) {
   let mn = 999, mx = 0;
   for (let i = 0; i < n; i++) { if (arr[i] < mn) mn = arr[i]; if (arr[i] > mx) mx = arr[i]; }
   const lo = Math.max(0, Math.min(mn, MAJORITY) - 3), hi = Math.min(TOTAL_SEATS, Math.max(mx, MAJORITY) + 3);
-  const bw = Math.max(1, Math.ceil((hi - lo + 1) / 48)), nb = Math.floor((hi - lo) / bw) + 1;
+  const bw = 1, nb = Math.floor((hi - lo) / bw) + 1;
   const bins = new Array(nb).fill(0);
   for (let i = 0; i < n; i++) bins[Math.floor((arr[i] - lo) / bw)]++;
   const maxB = Math.max(...bins), W = 600, H = 228, L = 34, R = 10, T = 52, B = 34;
