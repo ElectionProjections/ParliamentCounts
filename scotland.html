@@ -96,14 +96,14 @@
 <style>
 :root{
 --bg:#F3F4F8;--card:#FFFFFF;--fg:#161A24;--muted:#667085;--line:#E1E4EC;--track:#CBD1DD;--chip:#F3F4F8;--chipon:#161A24;--chipontext:#FFFFFF;
---pos:#15803D;--neg:#B91C1C;--land:#C5CBD8;--sco:#D1232A;--mapbg:#EEF0F5;--tipbg:#FFFFFF;--shadow:0 6px 18px rgba(20,24,36,.18);--warn:#B45309;
+--pos:#15803D;--neg:#B91C1C;--land:#C5CBD8;--sco:#D1232A;--mapbg:#EEF0F5;--modebg:#E7EAF1;--tipbg:#FFFFFF;--shadow:0 6px 18px rgba(20,24,36,.18);--warn:#B45309;
 color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
 --bg:#0F1219;--card:#171B26;--fg:#F1F2F5;--muted:#98A0B3;--line:#2A3040;--track:#4A5369;--chip:#1F2431;--chipon:#F1F2F5;--chipontext:#0F1219;
---pos:#4ADE80;--neg:#F87171;--land:#3A4256;--sco:#F04348;--mapbg:#10131C;--tipbg:#1D2230;--shadow:0 6px 18px rgba(0,0,0,.5);color-scheme:dark}}
+--pos:#4ADE80;--neg:#F87171;--land:#3A4256;--sco:#F04348;--mapbg:#10131C;--modebg:#1E2433;--tipbg:#1D2230;--shadow:0 6px 18px rgba(0,0,0,.5);color-scheme:dark}}
 :root[data-theme="dark"]{
 --bg:#0F1219;--card:#171B26;--fg:#F1F2F5;--muted:#98A0B3;--line:#2A3040;--track:#4A5369;--chip:#1F2431;--chipon:#F1F2F5;--chipontext:#0F1219;
---pos:#4ADE80;--neg:#F87171;--land:#3A4256;--sco:#F04348;--mapbg:#10131C;--tipbg:#1D2230;--shadow:0 6px 18px rgba(0,0,0,.5);color-scheme:dark}
+--pos:#4ADE80;--neg:#F87171;--land:#3A4256;--sco:#F04348;--mapbg:#10131C;--modebg:#1E2433;--tipbg:#1D2230;--shadow:0 6px 18px rgba(0,0,0,.5);color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px;-webkit-tap-highlight-color:transparent}
@@ -245,6 +245,25 @@ td.seats{font-weight:700}
 .sources{font-size:11.5px;color:var(--muted);text-align:center;margin:8px 0 0}
 .mapfoot{min-height:48px}
 .mapfoot .legend,.mapfoot .scale{margin-top:14px}
+
+.modebox{display:flex;flex-direction:column;gap:14px;padding:10px;background:var(--modebg);border:1px solid var(--line);border-radius:18px;min-width:0}
+.modecard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 1px 3px rgba(20,24,36,.08);min-width:0}
+.modecap{text-align:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.modebtn{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;height:46px;padding:0 4px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:1rem;font-weight:600;line-height:1.15;cursor:pointer}
+.modebtn:hover{background:var(--chip)}
+.modebtn[aria-selected=true]{background:var(--chipon);color:var(--chipontext)}
+.modebtn:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+.view{display:flex;flex-direction:column;gap:14px;min-width:0}
+.slot{display:contents}
+.maphost{min-width:0}
+.mapwrap svg{transition:opacity .15s}
+.mapwrap.stale svg{opacity:.45}
+.mapwrap.stale .shape{pointer-events:none}
+.tip-foot{color:var(--muted);font-size:11.5px;padding-top:4px}
+.pscale{max-width:300px;margin:10px auto 0}
+.pgrad{height:10px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(to right,rgba(128,128,128,.22),rgba(128,128,128,1));background:linear-gradient(to right,color-mix(in srgb,var(--fg) 22%,var(--mapbg)),var(--fg))}
+.mapfoot .pscale{margin-top:10px}
 </style>
 
 <div id="root"></div>
@@ -722,7 +741,7 @@ const MINOR_BASE = (() => {
   }
   return { cm, lm };
 })();
-function projectSeats(constShares, listShares, mc) {
+function projectSeats(constShares, listShares, mc, onSeat) {
   const constSwing = {};
   for (const p of SWING_PARTIES) {
     constSwing[p] = constShares[p] - BASELINE_CONST[p];
@@ -730,7 +749,9 @@ function projectSeats(constShares, listShares, mc) {
   const listOthScale = BASELINE_LIST.Oth > 0 ? listShares.Oth / BASELINE_LIST.Oth : 1;
   const constResults = [];
   const constTallyByRegion = {};
-  for (const c of CONSTITUENCIES) {
+  const leanTally = {};
+  for (let ci = 0; ci < CONSTITUENCIES.length; ci++) {
+    const c = CONSTITUENCIES[ci];
     const total = Object.values(c.v).reduce((a, b) => a + b, 0);
     const adjByParty = {};
     let best = null, bestV = -1;
@@ -765,7 +786,12 @@ function projectSeats(constShares, listShares, mc) {
       const adjTotal = Object.values(adjByParty).reduce((a, b) => a + b, 0);
       const breakdown = Object.entries(adjByParty).map(([p, v]) => ({ p, pct: adjTotal ? v / adjTotal * 100 : 0 })).sort((a, b) => b.pct - a.pct);
       constResults.push({ ...c, winner: best, breakdown });
-    } else constResults.push({ winner: best });
+    } else {
+      // lean mode: no per-seat objects; winners go to the tally and the optional callback
+      const mk = mergeKey(best);
+      leanTally[mk] = (leanTally[mk] || 0) + 1;
+      if (onSeat) onSeat(ci, mk);
+    }
     constTallyByRegion[c.r] = constTallyByRegion[c.r] || {};
     constTallyByRegion[c.r][best] = (constTallyByRegion[c.r][best] || 0) + 1;
   }
@@ -795,6 +821,7 @@ function projectSeats(constShares, listShares, mc) {
   }
   const tally = {};
   for (const c of constResults) tally[mergeKey(c.winner)] = (tally[mergeKey(c.winner)] || 0) + 1;
+  for (const k in leanTally) tally[k] = (tally[k] || 0) + leanTally[k];
   for (const r of regionResults) {
     for (const p of Object.keys(r.listSeats)) tally[mergeKey(p)] = (tally[mergeKey(p)] || 0) + r.listSeats[p];
   }
@@ -990,7 +1017,7 @@ function strengthShare(party, entries) {
   return v / total * 100;
 }
 const LAST_PW = { v: 480 };
-function MapView({ boundaries, items, tipFor, label, view, setView }) {
+function MapView({ boundaries, items, tipFor, label, view, setView, dim, reflow }) {
   const vbW = 560;
   const { minX, minY, maxX, maxY } = BOUNDARY_BBOX;
   const sc = vbW / (maxX - minX);
@@ -1012,6 +1039,10 @@ function MapView({ boundaries, items, tipFor, label, view, setView }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // redraw at the real width after the card has been moved into a newly shown view
+  React.useLayoutEffect(() => { const w = wrapRef.current && wrapRef.current.clientWidth; if (w > 0) setPw(w); }, [reflow]);
+  // clicks are off while a run is in progress; close any open tooltip so it never shows stale figures
+  React.useEffect(() => { if (dim) setSel(null); }, [dim]);
   const paths = useMemo(() => {
     const m = {};
     for (const b of boundaries) m[b.n] = b.rings.map((ring) => "M" + ring.map(([x, y]) => ((x - minX) * sc).toFixed(1) + "," + ((maxY - y) * sc).toFixed(1)).join("L") + "Z").join(" ");
@@ -1063,7 +1094,7 @@ function MapView({ boundaries, items, tipFor, label, view, setView }) {
     const nx = Math.max(4, Math.min(x, w.width - t.width - 4)), ny = Math.max(4, Math.min(y, w.height - t.height - 4));
     if (nx !== x || ny !== y) setSel((p) => p && { ...p, x: nx, y: ny });
   }, [sel && sel.name, sel && Math.round(sel.x), sel && Math.round(sel.y)]);
-  return h("div", { className: "mapwrap", ref: wrapRef, onPointerMove: onMove, onPointerUp: onUp, onPointerLeave: onUp },
+  return h("div", { className: "mapwrap" + (dim ? " stale" : ""), ref: wrapRef, onPointerMove: onMove, onPointerUp: onUp, onPointerLeave: onUp },
     h("svg", { ref: svgRef, viewBox: `0 0 ${CW} ${vbH}`, role: "img", "aria-label": label, onPointerDown: onDown, onClick: () => setSel(null) },
       h("g", { transform: `translate(${view.x},${view.y}) scale(${view.zoom})` }, h("g", { transform: `translate(${ox},0)` },
         items.map((it) => h("path", {
@@ -1081,16 +1112,41 @@ function MapView({ boundaries, items, tipFor, label, view, setView }) {
         tip.seats ? h("span", { className: "tip-s" }, tip.seats + " seats") : null,
         h("button", { onClick: () => setSel(null), "aria-label": "Close" }, "\u00d7")),
       tip.rows.map((r) => h("div", { className: "tip-r" + (r.bold ? " win" : ""), key: r.key },
-        h("div", { className: "tip-l" }, h("span", { className: "sw", style: { background: r.color } }), h("span", { className: "tn" }, r.label), h("span", { className: "tp" }, r.pct.toFixed(1) + "%")),
-        tip.seats ? h("div", { className: "tq" }, Array.from({ length: r.seats }, (_, i) => h("i", { key: i, style: { background: r.color } }))) : null))));
+        h("div", { className: "tip-l" }, h("span", { className: "sw", style: { background: r.color } }), h("span", { className: "tn" }, r.label), h("span", { className: "tp" }, r.text !== undefined ? r.text : r.pct.toFixed(1) + "%")),
+        tip.seats ? h("div", { className: "tq" }, Array.from({ length: r.seats }, (_, i) => h("i", { key: i, style: { background: r.color } }))) : null)),
+      tip.foot ? h("div", { className: "tip-foot" }, tip.foot) : null));
 }
 
 const STRENGTH_MAIN = CONST_SLIDER_ORDER.filter((p) => p !== "Oth");
-function MapCard({ constResults, regionResults, tally }) {
+const NC = CONSTITUENCIES.length;
+const SEAT_INDEX = (() => { const m = {}; CONSTITUENCIES.forEach((c, i) => { m[c.n] = i; }); return m; })();
+// a finite number of runs can't prove a seat certain or impossible
+function fmtProb(c, n) {
+  const p = c / n * 100;
+  return c >= n ? ">99.9%" : p < 0.05 ? "<0.1%" : Math.min(99.9, p).toFixed(1) + "%";
+}
+function probSummary(res) {
+  if (!res || !res.seatWin) return null;
+  const n = res.n, sw = res.seatWin, parties = Object.keys(sw);
+  const lead = new Array(NC), leadC = new Array(NC), expected = {};
+  for (const p of parties) { let t = 0; for (let ci = 0; ci < NC; ci++) t += sw[p][ci]; expected[p] = t / n; }
+  for (let ci = 0; ci < NC; ci++) {
+    let bp = null, bc = -1;
+    for (const p of parties) if (sw[p][ci] > bc) { bc = sw[p][ci]; bp = p; }
+    lead[ci] = bp; leadC[ci] = bc;
+  }
+  const list = parties.filter((p) => (res.anyRun[p] || 0) / n >= 0.005).sort((x, y) => expected[y] - expected[x]);
+  return { n, sw, parties, lead, leadC, list };
+}
+function MapCard({ constResults, regionResults, tally, mode, prob, reflow }) {
+  const isProb = mode === "prob";
   const [tab, setTab] = useState("const");
-  const [mode, setMode] = useState("winner");
+  const [rmode, setRmode] = useState("winner");
+  const [pmode, setPmode] = useState("likely");
+  // camera and boundary set live here, not in either view, so they carry over when the card moves
   const [view, setView] = useState({ zoom: 1, x: 0, y: 0 });
-  const eff = tab === "region" && mode === "gains" ? "winner" : mode;
+  const eff = tab === "region" && rmode === "gains" ? "winner" : rmode;
+  const effTab = isProb ? "const" : tab;
   const baseWin = useMemo(() => {
     const m = {};
     for (const r of BASELINE_RESULT.constResults) m[r.n] = mergeKey(r.winner);
@@ -1132,7 +1188,7 @@ function MapCard({ constResults, regionResults, tally }) {
     });
     return { items, counts, min, max };
   }, [tab, eff, constResults, regionResults, strengthParty]);
-  const tipFor = (name) => {
+  const tipForResults = (name) => {
     if (tab === "const") {
       const r = constResults.find((x) => x.n === name);
       if (!r) return null;
@@ -1155,24 +1211,86 @@ function MapCard({ constResults, regionResults, tally }) {
       .filter((x) => x.pct >= 1 || x.seats > 0).sort((a, b) => b.pct - a.pct);
     return { title: r.n, seats: Object.values(seats).reduce((a, b) => a + b, 0), rows };
   };
-  const btn = (key, text, color) => h("button", { key, className: "chip" + (eff === key ? " on" : ""), "aria-pressed": eff === key, onClick: () => setMode(key) },
-    color ? h("span", { className: "sw", style: { background: color } }) : null, text);
+
+  /* ---- probability view: winner probabilities from the Monte Carlo runs ---- */
+  const res = prob && prob.res;
+  const ps = useMemo(() => probSummary(res), [res]);
+  const pList = ps ? ps.list : [];
+  const pEff = pmode.startsWith("party:") && pList.includes(pmode.slice(6)) ? pmode : "likely";
+  const pParty = pEff === "likely" ? null : pEff.slice(6);
+  const pdata = useMemo(() => {
+    const items = [], led = {};
+    for (let ci = 0; ci < NC; ci++) {
+      const name = CONSTITUENCIES[ci].n;
+      if (!ps) { items.push({ name, fill: "var(--track)", opacity: 0.5 }); continue; }
+      if (pParty) {
+        const c = ps.sw[pParty] ? ps.sw[pParty][ci] : 0;
+        items.push({ name, fill: partyMeta(pParty).color, opacity: +(0.12 + 0.88 * c / ps.n).toFixed(3) });
+      } else {
+        const w = ps.lead[ci], p = ps.leadC[ci] / ps.n;
+        const t = Math.max(0, Math.min(1, (p - 0.33) / 0.67));
+        led[w] = (led[w] || 0) + 1;
+        items.push({ name, fill: partyMeta(w).color, opacity: +(0.22 + 0.78 * t).toFixed(3) });
+      }
+    }
+    return { items, led };
+  }, [ps, pParty]);
+  const tipForProb = (name) => {
+    const ci = SEAT_INDEX[name];
+    if (!ps || ci === undefined) return null;
+    const n = ps.n;
+    const all = ps.parties.map((p) => ({ p, c: ps.sw[p][ci] })).filter((x) => x.c > 0).sort((a, b) => b.c - a.c);
+    const shown = all.filter((x, i) => i === 0 || x.c / n >= 0.01);
+    const others = all.length - shown.length;
+    return {
+      title: name,
+      rows: shown.map((x, i) => ({ key: x.p, label: short(x.p), color: partyMeta(x.p).color, pct: x.c / n * 100, text: fmtProb(x.c, n), bold: i === 0, seats: 0 })),
+      foot: others > 0 ? others + (others === 1 ? " other" : " others") + " <1%" : null
+    };
+  };
+  const tipFor = isProb ? tipForProb : tipForResults;
+
+  const swatch = (color) => color ? h("span", { className: "sw", style: { background: color } }) : null;
+  const btn = (key, text, color) => h("button", { key, className: "chip" + (eff === key ? " on" : ""), "aria-pressed": eff === key, onClick: () => setRmode(key) }, swatch(color), text);
+  const pbtn = (key, text, color) => h("button", { key, className: "chip" + (pEff === key ? " on" : ""), "aria-pressed": pEff === key, onClick: () => setPmode(key) }, swatch(color), text);
   const legendParties = Object.keys(data.counts).sort((a, b) => data.counts[b] - data.counts[a]);
   const sp = strengthParty ? partyMeta(strengthParty).color : null;
-  return h("section", { className: "card mapcard" },
-    h("h2", null, "Projected results map"),
-    h("div", { className: "maptabs", role: "tablist", "aria-label": "Map type" },
-      [["const", "Constituencies"], ["region", "Regions"]].map(([k, t]) => h("button", { key: k, role: "tab", "aria-selected": tab === k, className: "mtab" + (tab === k ? " on" : ""), onClick: () => setTab(k) }, t))),
-    h("div", { className: "chips" },
-      btn("winner", tab === "region" ? "Leading party" : "Winner"),
-      tab === "const" ? btn("gains", "Gains") : null,
-      partyOrder.map((p) => btn("party:" + p, short(p), partyMeta(p).color))),
-    h(MapView, { key: tab, view, setView, boundaries: tab === "const" ? CONST_BOUNDARIES : REGION_BOUNDARIES, items: data.items, tipFor, label: tab === "const" ? "Constituency results map" : "Region results map" }),
-    h("div", { className: "mapfoot" }, strengthParty
+  const pp = pParty ? partyMeta(pParty).color : null;
+  const ledParties = Object.keys(pdata.led).sort((a, b) => pdata.led[b] - pdata.led[a]);
+  const foot = !isProb
+    ? (strengthParty
       ? h("div", { className: "scale" },
         h("div", { className: "sgrad", style: { background: `linear-gradient(to right, ${sp}1F, ${sp})` } }),
         h("div", { className: "slab" }, h("span", null, data.min.toFixed(1) + "%"), h("span", null, data.max.toFixed(1) + "%")))
-      : h("div", { className: "legend" }, legendParties.map((p) => h("span", { key: p, className: "lg" }, h("span", { className: "sw", style: { background: partyMeta(p).color } }), short(p))))));
+      : h("div", { className: "legend" }, legendParties.map((p) => h("span", { key: p, className: "lg" }, h("span", { className: "sw", style: { background: partyMeta(p).color } }), short(p)))))
+    : !ps
+      ? h("div", { className: "legend" }, h("span", { className: "fnote" }, "Running the model\u2026"))
+      : pParty
+        ? h("div", { className: "scale" },
+          h("div", { className: "sgrad", style: { background: `linear-gradient(to right, ${pp}1F, ${pp})` } }),
+          h("div", { className: "slab" }, h("span", null, "0%"), h("span", null, "50%"), h("span", null, "100%")))
+        : h("div", null,
+          h("div", { className: "legend" }, ledParties.map((p) => h("span", { key: p, className: "lg" }, h("span", { className: "sw", style: { background: partyMeta(p).color } }), short(p)))),
+          h("div", { className: "scale pscale" },
+            h("div", { className: "pgrad" }),
+            h("div", { className: "slab" }, h("span", null, "Closer contest"), h("span", null, "Near-certain"))));
+  return h("section", { className: "card mapcard" },
+    h("h2", null, isProb ? "Constituency winner probabilities" : "Projected results map"),
+    isProb ? null : h("div", { className: "maptabs", role: "tablist", "aria-label": "Map type" },
+      [["const", "Constituencies"], ["region", "Regions"]].map(([k, t]) => h("button", { key: k, role: "tab", "aria-selected": tab === k, className: "mtab" + (tab === k ? " on" : ""), onClick: () => setTab(k) }, t))),
+    h("div", { className: "chips" },
+      isProb
+        ? [pbtn("likely", "Most likely"), ...pList.map((p) => pbtn("party:" + p, short(p), partyMeta(p).color))]
+        : [btn("winner", tab === "region" ? "Leading party" : "Winner"),
+          tab === "const" ? btn("gains", "Gains") : null,
+          ...partyOrder.map((p) => btn("party:" + p, short(p), partyMeta(p).color))]),
+    h(MapView, {
+      key: effTab + (isProb ? ":p" : ":r"), view, setView, reflow, dim: isProb && !!(prob && prob.busy),
+      boundaries: effTab === "const" ? CONST_BOUNDARIES : REGION_BOUNDARIES,
+      items: isProb ? pdata.items : data.items, tipFor,
+      label: isProb ? "Constituency winner probabilities map" : effTab === "const" ? "Constituency results map" : "Region results map"
+    }),
+    h("div", { className: "mapfoot" }, foot));
 }
 
 /* ---------- app ---------- */
@@ -1186,7 +1304,7 @@ function mulberry32(a) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-function mcRun(i, constShares, listShares, vErr, sErr) {
+function mcRun(i, constShares, listShares, vErr, sErr, onSeat) {
   const rnd = mulberry32((MC_SEED ^ Math.imul(i + 1, 0x85EBCA6B)) >>> 0);
   let spare = null;
   const gauss = () => {
@@ -1210,7 +1328,7 @@ function mcRun(i, constShares, listShares, vErr, sErr) {
     for (const p of SWING_PARTIES) { cs[p] = cs[p] / cT * 100; ls[p] = ls[p] / lT * 100; }
   }
   const mc = { apply: (v, base) => (sErr > 0 && v > 0) ? Math.max(0, v + sErr * Math.sqrt(Math.max(base, 0.5) / 20) * gauss()) : v };
-  return projectSeats(cs, ls, mc).tally;
+  return projectSeats(cs, ls, mc, onSeat).tally;
 }
 function pctile(sorted, q) {
   const k = (sorted.length - 1) * q, f = Math.floor(k), c = Math.min(sorted.length - 1, f + 1);
@@ -1300,7 +1418,7 @@ function coalitionOdds(res, parties) {
   const s = Array.from(sums).sort((a, b) => a - b);
   return { n, pct: maj / n * 100, median: pctile(s, 0.5), lo: pctile(s, 0.05), hi: pctile(s, 0.95) };
 }
-function MonteCarlo({ constShares, listShares }) {
+function MonteCarlo({ constShares, listShares, onResult }) {
   const [runs, setRuns] = useState(1000);
   const [vErr, setVErr] = useState(10);
   const [sErr, setSErr] = useState(3);
@@ -1315,13 +1433,34 @@ function MonteCarlo({ constShares, listShares }) {
     setProg(0);
     const start = () => {
       const tallies = new Array(runs);
+      // per-seat winner counts for the probability map (16-bit per seat and party; recorded with doubled errors) and, per party, in how many runs it won any seat
+      const counts = {}, anyRun = {};
+      const bump = (p, ci, k) => { (counts[p] || (counts[p] = new Uint16Array(NC)))[ci] += k; };
+      const finish = () => { const r = summarise(tallies, runs); r.seatWin = counts; r.anyRun = anyRun; setRes(r); setProg(1); };
+      if (vErr === 0 && sErr === 0) {
+        // no randomness: the central projection stands for every run
+        const c = projectSeats(constShares, listShares);
+        for (let k = 0; k < runs; k++) tallies[k] = c.tally;
+        c.constResults.forEach((r, ci) => { const p = mergeKey(r.winner); bump(p, ci, runs); anyRun[p] = runs; });
+        finish();
+        return;
+      }
+      let seen = {};
+      const onSeat = (ci, p) => { bump(p, ci, 1); seen[p] = 1; };
       let i = 0;
       const step = () => {
         if (dead) return;
         const t0 = performance.now();
-        while (i < runs && performance.now() - t0 < 25) { tallies[i] = mcRun(i, constShares, listShares, vErr, sErr); i++; }
+        while (i < runs && performance.now() - t0 < 25) {
+          seen = {};
+          // seat totals use the error settings as set; the winner-probability map uses a second pass with both errors doubled
+          tallies[i] = mcRun(i, constShares, listShares, vErr, sErr);
+          mcRun(i, constShares, listShares, vErr * 2, sErr * 2, onSeat);
+          for (const p in seen) anyRun[p] = (anyRun[p] || 0) + 1;
+          i++;
+        }
         if (i < runs) { setProg(i / runs); timer = setTimeout(step, 0); }
-        else { setRes(summarise(tallies, runs)); setProg(1); }
+        else finish();
       };
       step();
     };
@@ -1329,6 +1468,7 @@ function MonteCarlo({ constShares, listShares }) {
     return () => { dead = true; clearTimeout(timer); };
   }, [constShares, listShares, runs, vErr, sErr]);
   const busy = prog < 1;
+  useEffect(() => { if (onResult) onResult({ res, busy }); }, [res, busy]);
   const rows = res ? res.rows : [];
   const row = rows.find((r) => r.p === sel) || rows[0];
   const hatch = (c, plur) => plur ? { backgroundColor: c, backgroundImage: "repeating-linear-gradient(135deg, var(--card) 0 2px, transparent 2px 5px)" } : { background: c };
@@ -1366,6 +1506,33 @@ function MonteCarlo({ constShares, listShares }) {
       h("div", { className: "chips" }, rows.map((r) => h("button", { key: r.p, className: "chip" + (row && row.p === r.p ? " on" : ""), "aria-pressed": row && row.p === r.p, onClick: () => setSel(r.p) }, h("span", { className: "sw", style: { background: partyMeta(r.p).color } }), short(r.p)))),
       row ? h(Histogram, { row, n: res.n }) : null,
       h("p", { className: "mcfoot" }, "Hatched = no party reaches " + MAJORITY + " seats. Fixed seed: the same settings always give the same result.")) : null);
+}
+
+/* ---------- mode toggle ---------- */
+const MODES = [["results", "Projected results"], ["prob", "Probability model"]];
+function ModeToggle({ mode, setMode }) {
+  const refs = React.useRef({});
+  const onKey = (e) => {
+    const i = MODES.findIndex(([k]) => k === mode);
+    let j = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (i + 1) % MODES.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (i + MODES.length - 1) % MODES.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = MODES.length - 1;
+    if (j === null) return;
+    e.preventDefault();
+    const k = MODES[j][0];
+    setMode(k);
+    if (refs.current[k]) refs.current[k].focus();
+  };
+  return h("div", { className: "modecard" },
+    h("div", { className: "modecap" }, "Select model"),
+    h("div", { className: "modebtns", role: "tablist", "aria-label": "Select model", onKeyDown: onKey },
+      MODES.map(([k, t]) => h("button", {
+        key: k, id: "tab-" + k, type: "button", role: "tab", className: "modebtn",
+        "aria-selected": mode === k, "aria-controls": "view-" + k, tabIndex: mode === k ? 0 : -1,
+        ref: (el) => { refs.current[k] = el; }, onClick: () => setMode(k)
+      }, t))));
 }
 
 function HolyroodProjector() {
@@ -1412,6 +1579,18 @@ function HolyroodProjector() {
   const onConst = makeHandler(setConstShares), onList = makeHandler(setListShares);
   const reset = () => { setConstShares(init(BASELINE_CONST)); setListShares(init(BASELINE_LIST)); };
   const [coalition, setCoalition] = useState(() => new Set());
+  const [mode, setMode] = useState("results");
+  const [prob, setProb] = useState({ res: null, busy: true });
+  const [reflow, setReflow] = useState(0);
+  const slotRes = React.useRef(null), slotProb = React.useRef(null), hostRef = React.useRef(null);
+  if (!hostRef.current) { hostRef.current = document.createElement("div"); hostRef.current.className = "maphost"; }
+  // one map card, moved between the views: the destination is revealed first (hidden is set in this same commit),
+  // then the card is moved, then it is told to redraw at its real width
+  React.useLayoutEffect(() => {
+    const target = mode === "prob" ? slotProb.current : slotRes.current;
+    if (target && hostRef.current.parentNode !== target) target.appendChild(hostRef.current);
+    setReflow((x) => x + 1);
+  }, [mode]);
   const toggle = (p) => setCoalition((prev) => { const n = new Set(prev); n.has(p) ? n.delete(p) : n.add(p); return n; });
   const seated = ordered.filter((r) => r.seats > 0);
   const chosen = seated.filter((r) => coalition.has(r.p));
@@ -1426,6 +1605,9 @@ function HolyroodProjector() {
       h("h2", null, "Input vote share"),
       h("div", { className: "scols" }, col("Constituency vote", CONST_SLIDER_ORDER, constShares, onConst), col("Regional list vote", LIST_SLIDER_ORDER, listShares, onList)),
       h("div", { className: "rrow" }, h("button", { className: "btn", onClick: reset }, "Reset"))),
+    h("div", { className: "modebox" },
+      h(ModeToggle, { mode, setMode }),
+      h("div", { className: "view", id: "view-results", role: "tabpanel", "aria-labelledby": "tab-results", hidden: mode !== "results" },
     h("section", { className: "card" },
       h("h2", null, "Projected results"),
       h("div", { className: "hemiwrap" }, h(Hemicycle, { colors: hemiColors })),
@@ -1451,8 +1633,11 @@ function HolyroodProjector() {
         h("div", { className: "ctrack" }, chosen.map((r) => h("div", { key: r.p, style: { width: r.seats / TOTAL_SEATS * 100 + "%", background: partyMeta(r.p).color } }))),
         h("div", { className: "cmark", style: { left: MAJORITY / TOTAL_SEATS * 100 + "%" } }, h("span", null, MAJORITY))),
       h("div", { className: "cfoot" }, cSeats + " of " + TOTAL_SEATS + " seats", cSeats >= MAJORITY ? h("span", { className: "ok" }, " \u00b7 Majority") : null)),
-    h(MapCard, { constResults, regionResults, tally }),
-    h(MonteCarlo, { constShares, listShares }),
+        h("div", { className: "slot", ref: slotRes })),
+      h("div", { className: "view", id: "view-prob", role: "tabpanel", "aria-labelledby": "tab-prob", hidden: mode !== "prob" },
+        h(MonteCarlo, { constShares, listShares, onResult: setProb }),
+        h("div", { className: "slot", ref: slotProb }))),
+    ReactDOM.createPortal(h(MapCard, { constResults, regionResults, tally, mode, prob, reflow }), hostRef.current),
     h("p", { className: "sources" }, "Sources: National Records of Scotland, mid-2025 population estimates; Wikipedia, 2026 Scottish Parliament election; Natural Earth (map subunits, public domain); Scotland flag drawn to the Saltire design (Pantone 300); constituency and regional results and boundaries as supplied in the original ScotlandProjector.html (original source not recorded)."));
 }
 const rootEl = document.getElementById("root");
