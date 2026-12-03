@@ -809,6 +809,9 @@ function computeAll(inputShares, opts){
 const MC_PARTIES = MODELLED.concat(MINOR_PARTIES, ['IND']);
 const MC_SEED = 0x2545F491;
 const MC_CAP = 260;
+// The constituency probability map deliberately shows wider local uncertainty: only the seat-level error is
+// multiplied by this in the map's own (second) pass. National vote error and all other outputs are unaffected.
+const MC_MAP_SEAT_ERR_MULT = 2;
 const ENAMES = Object.keys(DATA), EIDX = {}, PIDX = {};
 ENAMES.forEach((e,i)=>{ EIDX[e] = i; });
 MC_PARTIES.forEach((p,k)=>{ PIDX[p] = k; });
@@ -1526,7 +1529,9 @@ function mcStart(){
   (function step(){
     if(job.cancel) return;
     const t0 = performance.now();
-    while(job.i < N && performance.now() - t0 < 25){ put(job.i, mcRun(job.i, central, voteErr, seatErr, collect)); job.i++; }
+    while(job.i < N && performance.now() - t0 < 25){ put(job.i, mcRun(job.i, central, voteErr, seatErr));                                   // normal pass: errors as set, feeds seat totals
+      mcRun(job.i, central, voteErr, seatErr*MC_MAP_SEAT_ERR_MULT, collect);               // map pass: same seed index, seat error doubled, records per-seat winners
+      job.i++; }
     $('mcProg').style.width = (job.i/N*100) + '%';
     if(job.i < N) setTimeout(step, 0); else mcFinish(job, {N, P, seats, house, need, ewin});
   })();
