@@ -1433,7 +1433,7 @@ function MonteCarlo({ constShares, listShares, onResult }) {
     setProg(0);
     const start = () => {
       const tallies = new Array(runs);
-      // per-seat winner counts for the probability map (16-bit per seat and party; recorded with doubled errors) and, per party, in how many runs it won any seat
+      // per-seat winner counts for the probability map (16-bit per seat and party; recorded with the seat-level error doubled) and, per party, in how many runs it won any seat
       const counts = {}, anyRun = {};
       const bump = (p, ci, k) => { (counts[p] || (counts[p] = new Uint16Array(NC)))[ci] += k; };
       const finish = () => { const r = summarise(tallies, runs); r.seatWin = counts; r.anyRun = anyRun; setRes(r); setProg(1); };
@@ -1453,9 +1453,9 @@ function MonteCarlo({ constShares, listShares, onResult }) {
         const t0 = performance.now();
         while (i < runs && performance.now() - t0 < 25) {
           seen = {};
-          // seat totals use the error settings as set; the winner-probability map uses a second pass with both errors doubled
+          // seat totals use the error settings as set; the winner-probability map uses a second pass with the seat-level error doubled
           tallies[i] = mcRun(i, constShares, listShares, vErr, sErr);
-          mcRun(i, constShares, listShares, vErr * 2, sErr * 2, onSeat);
+          mcRun(i, constShares, listShares, vErr, sErr * 2, onSeat);
           for (const p in seen) anyRun[p] = (anyRun[p] || 0) + 1;
           i++;
         }
@@ -1646,6 +1646,7 @@ ReactDOM.createRoot(rootEl).render(React.createElement(HolyroodProjector));
 </script>
 
 </body></html>
+        
         <!-- ============================================================= -->
         <!-- END PASTING HERE -->
         <!-- ============================================================= -->
