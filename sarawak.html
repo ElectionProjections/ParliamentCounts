@@ -91,23 +91,26 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sarawak Seat Projector</title>
+<meta name="claude:search" content="An interactive seat projector for Sarawak state assembly (DUN) elections, starting from the December 2026 result. Adjust party vote-share sliders and see projected seat totals, a map of constituencies, coalition builder and a probability model. Similar to an election swingometer or seat calculator.">
 <style>
 :root{
   --bg:#f3f3f0;--card:#fff;--text:#1c1c1a;--muted:#6a6963;--border:#dcdad3;--track:#d7d6cf;--hatch:#bdbcb4;
   --soft:#f0efea;--green:#1f8a4c;--red:#c62f2f;--land:#c9c8c1;--mapbg:#f7f7f4;--nodata:#dedcd5;--seatsep:#fff;
-  --ok:#1f8a4c;--warn:#b7791f;--bad:#c62f2f;--shadow:rgba(0,0,0,.14);
+  --ok:#1f8a4c;--warn:#b7791f;--bad:#c62f2f;--shadow:rgba(0,0,0,.14);--tint:#e6e5de;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#141412;--card:#1f1f1c;--text:#ecebe6;--muted:#9c9b93;--border:#37372f;--track:#4b4b44;--hatch:#5d5d55;
   --soft:#2a2a26;--green:#4cc27d;--red:#ef6a6a;--land:#585851;--mapbg:#191917;--nodata:#3a3a35;--seatsep:#1f1f1c;
-  --ok:#4cc27d;--warn:#e0a94a;--bad:#ef6a6a;--shadow:rgba(0,0,0,.5);}}
+  --ok:#4cc27d;--warn:#e0a94a;--bad:#ef6a6a;--shadow:rgba(0,0,0,.5);--tint:#2c2c28;}}
 :root[data-theme=dark]{
   --bg:#141412;--card:#1f1f1c;--text:#ecebe6;--muted:#9c9b93;--border:#37372f;--track:#4b4b44;--hatch:#5d5d55;
   --soft:#2a2a26;--green:#4cc27d;--red:#ef6a6a;--land:#585851;--mapbg:#191917;--nodata:#3a3a35;--seatsep:#1f1f1c;
-  --ok:#4cc27d;--warn:#e0a94a;--bad:#ef6a6a;--shadow:rgba(0,0,0,.5);}
+  --ok:#4cc27d;--warn:#e0a94a;--bad:#ef6a6a;--shadow:rgba(0,0,0,.5);--tint:#2c2c28;}
 *{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;overflow-x:hidden}
 main{max-width:860px;margin:0 auto;padding:18px 12px 28px}
@@ -230,6 +233,28 @@ tr[hidden]{display:none}
 .mleg span.i{display:inline-flex;align-items:center;gap:5px}
 .grad{display:flex;align-items:center;gap:8px;font-size:12px}
 .grad i{display:block;width:180px;max-width:46vw;height:10px;border-radius:5px}
+.mlcol{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.mlrow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px}
+.gbar{width:180px;max-width:60vw}
+.gbar i{display:block;height:10px;border-radius:5px}
+.gbar .gl{display:grid;grid-template-columns:1fr auto 1fr;font-size:12px;margin-top:4px}
+.gbar .gl span:first-child{text-align:left}.gbar .gl span:last-child{text-align:right}
+.mapbox{transition:opacity .15s}
+.mapbox.stale{opacity:.45}
+.mapbox.stale #map path{pointer-events:none}
+.tip .r.mu{color:var(--muted);font-weight:400}
+/* mode toggle */
+.modes{background:var(--tint);border:1px solid var(--border);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:14px;margin:0 0 12px;min-width:0}
+.panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel[hidden]{display:none}
+.panel>.card{margin:0}
+.tgl{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.tgl .cap{text-align:center;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs button{height:46px;min-width:0;padding:0 6px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:1rem;font-weight:600;line-height:1.15}
+.tabs button:hover{background:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--text);color:var(--card)}
+.tabs button:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
 /* probability model */
 .prog{height:3px;margin:-6px 0 12px;border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--text);opacity:0;transition:opacity .15s}
@@ -254,7 +279,8 @@ tr[hidden]{display:none}
 .ptab{margin-top:0}
 .ptab th,.ptab td{padding-left:6px;padding-right:6px}
 .ptab td{padding-top:13px;padding-bottom:13px}
-.ptab .rc{text-align:left;min-width:150px;padding-left:14px}
+.ptab .rc{text-align:center;min-width:160px;padding-left:16px;padding-right:12px}
+.ptab th:nth-child(2),.ptab td:nth-child(2){text-align:center}
 .rn{font-weight:600;font-size:13px}
 .rb{position:relative;height:8px;border-radius:4px;background:var(--track);margin-top:7px}
 .rb i{position:absolute;display:block}
@@ -268,7 +294,7 @@ tr[hidden]{display:none}
 .cbig{font-size:26px;font-weight:700;line-height:1.15}
 .cres .sub{margin-top:3px;font-size:12.5px}
 .src{font-size:11px;color:var(--muted);text-align:center;margin:14px 2px 0;line-height:1.5;overflow-wrap:anywhere}
-@media (max-width:420px){main{padding:12px 8px 24px}.card{padding:12px 10px}h1{font-size:19px}.big{font-size:22px}}
+@media (max-width:420px){.modes{padding:8px}.tgl{padding:8px}main{padding:12px 8px 24px}.card{padding:12px 10px}h1{font-size:19px}.big{font-size:22px}}
 </style>
 </head>
 <body>
@@ -289,7 +315,7 @@ tr[hidden]{display:none}
   <summary>How the electoral system works</summary>
   <div class="how-body">
     <div class="tiles">
-      <div class="tile"><div class="lab">Last election</div><div class="v">18 Dec 2021</div></div>
+      <div class="tile"><div class="lab">Last election</div><div class="v">12 Dec 2026</div></div>
       <div class="tile"><div class="lab">Seats</div><div class="v">82 single-member</div></div>
       <div class="tile"><div class="lab">System</div><div class="v">First-past-the-post</div></div>
       <div class="tile"><div class="lab">Term</div><div class="v">5 years</div></div>
@@ -300,6 +326,15 @@ tr[hidden]{display:none}
 
 <section class="card" id="cIn"><h2>Input vote share</h2><div id="inputs"></div><div class="center"><button class="btn" id="reset">Reset</button></div></section>
 
+<div class="modes" id="modes">
+<div class="tgl">
+  <div class="cap">Select model</div>
+  <div class="tabs" role="tablist" aria-label="Select model">
+    <button type="button" role="tab" id="tabProj" aria-selected="true" aria-controls="vProj" tabindex="0">Projected results</button>
+    <button type="button" role="tab" id="tabProb" aria-selected="false" aria-controls="vProb" tabindex="-1">Probability model</button>
+  </div>
+</div>
+<div class="panel" id="vProj" role="tabpanel" aria-labelledby="tabProj">
 <section class="card" id="cRes"><h2>Projected results</h2>
   <div class="seg" id="segHemi"><button class="on" data-m="al">Alliance</button><button data-m="pt">Party</button></div>
   <svg id="hemi" viewBox="0 0 640 352" role="img" aria-label="Projected seats hemicycle"></svg>
@@ -314,7 +349,7 @@ tr[hidden]{display:none}
   <div class="cstat" id="cstat"></div>
 </section>
 
-<section class="card" id="cMap"><h2>Projected results map</h2>
+<section class="card" id="cMap"><h2 id="mapH">Projected results map</h2>
   <div class="seg" id="segMap"><button class="on" data-m="al">Alliance</button><button data-m="pt">Party</button></div>
   <div class="mbtns" id="mbtns"></div>
   <div class="mapbox" id="mapbox">
@@ -325,6 +360,8 @@ tr[hidden]{display:none}
   <div class="mleg" id="mleg"></div>
 </section>
 
+</div>
+<div class="panel" id="vProb" role="tabpanel" aria-labelledby="tabProb" hidden>
 <section class="card" id="cSim"><h2>Probability model</h2>
   <div class="prog" id="prog"><i id="progb"></i></div>
   <div class="psec first"><h3 class="sh">Settings</h3>
@@ -348,97 +385,98 @@ tr[hidden]{display:none}
     </div>
   </div>
 </section>
+</div>
+</div>
 
-<p class="src">Sources: 2021 results — Election Commission of Malaysia via TindakMalaysia (HISTORICAL-ELECTION-RESULTS); 2026 candidates, incumbents and electorates — Wikipedia, 2026 Sarawak state election; population — Department of Statistics Malaysia, Current Population Estimates by State 2026 (30 Jul 2026); constituency boundaries — carried over from the original page; country map — Natural Earth (public domain); voting age — Federal Constitution Art. 119 (Undi18, in force 15 Dec 2021).</p>
+<p class="src">Sources: Astro Awani, pru.astroawani.com; Department of Statistics Malaysia, Current Population Estimates by State 2026; Thevananthan, T. and Chacko, D. P., The Malaysian Election Corpus (MECo): Electoral Maps and Cartograms since 1954, Harvard Dataverse, 2025, doi:10.7910/DVN/DVFK54; DayakDaily, 12 and 13 December 2026; Malay Mail, 13 December 2026; New Straits Times, 28 November 2026; Natural Earth; Federal Constitution of Malaysia, Article 119.</p>
 </main>
 <script>
 "use strict";
 /* ---------- data ---------- */
-// SEATS: 2021 baseline per seat [id, valid votes, GPS(+PSB), PH, PBDS/ASPIRASI votes, party fielded in that slot, PBK, independents].
-const RAW=[["N01",7823,5629,327,220,"PBDS",1487,0],["N02",11777,8305,1359,0,"PBDS",2113,0],["N03",6831,6344,0,0,"PBDS",226,261],["N04",13017,13017,0,0,"PBDS",0,0],["N05",9759,8873,212,0,"PBDS",0,674],["N06",14715,12544,1335,0,"PBDS",836,0],["N07",12960,11354,1071,0,"PBDS",0,0],["N08",8364,6991,958,0,"PBDS",415,0],["N09",9297,3488,4686,193,"ASPIRASI",930,0],["N10",12876,6506,5188,204,"ASPIRASI",978,0],["N11",12327,8747,1823,187,"ASPIRASI",1570,0],["N12",13487,8134,4123,215,"ASPIRASI",1015,0],["N13",10938,8119,2144,0,"PBDS",675,0],["N14",11150,7827,2434,133,"ASPIRASI",756,0],["N15",9109,8229,721,0,"PBDS",159,0],["N16",13257,10273,239,0,"PBDS",190,2198],["N17",10840,9901,524,0,"PBDS",415,0],["N18",7052,6486,217,92,"ASPIRASI",257,0],["N19",11278,8659,1517,144,"ASPIRASI",958,0],["N20",10788,7992,1445,0,"PBDS",1182,169],["N21",8221,6891,610,0,"PBDS",614,106],["N22",8175,6790,640,0,"PBDS",745,0],["N23",8725,7521,777,0,"PBDS",427,0],["N24",5223,4789,319,0,"PBDS",115,0],["N25",5856,5201,518,0,"PBDS",137,0],["N26",5264,5013,94,0,"PBDS",157,0],["N27",6226,4937,803,0,"PBDS",486,0],["N28",6368,5127,130,0,"PBDS",139,880],["N29",7302,3769,765,0,"PBDS",74,636],["N30",8542,8347,0,0,"PBDS",195,0],["N31",6907,6706,0,115,"PBDS",86,0],["N32",8080,7733,212,0,"PBDS",135,0],["N33",7465,5301,0,0,"PBDS",151,2013],["N34",7195,4574,0,0,"PBDS",151,2470],["N35",7842,5806,1902,0,"PBDS",74,0],["N36",5743,5743,0,0,"PBDS",0,0],["N37",6894,6758,136,0,"PBDS",0,0],["N38",5375,4918,0,0,"PBDS",457,0],["N39",8897,6838,0,0,"PBDS",282,1777],["N40",7114,6815,91,0,"PBDS",208,0],["N41",7488,5268,0,0,"PBDS",109,2111],["N42",6717,5518,270,0,"PBDS",118,811],["N43",5706,5317,0,0,"PBDS",184,205],["N44",6478,5623,244,0,"PBDS",0,611],["N45",13722,10038,2730,216,"ASPIRASI",738,0],["N46",11723,10292,809,0,"PBDS",622,0],["N47",7945,4752,0,0,"PBDS",133,3060],["N48",9902,9716,0,0,"PBDS",186,0],["N49",6907,6125,259,354,"PBDS",169,0],["N50",7743,6221,1267,52,"ASPIRASI",203,0],["N51",13404,6474,3810,209,"ASPIRASI",2598,313],["N52",19985,12974,2724,1105,"PBDS",1779,1403],["N53",13763,10991,1173,0,"PBDS",954,645],["N54",15931,8170,4313,302,"ASPIRASI",3146,0],["N55",14341,13314,0,0,"PBDS",1027,0],["N56",7545,7085,0,0,"PBDS",460,0],["N57",6108,5647,287,0,"PBDS",174,0],["N58",5694,5196,498,0,"PBDS",0,0],["N59",11968,11968,0,0,"PBDS",0,0],["N60",10137,8717,375,0,"PBDS",337,708],["N61",5051,4637,250,76,"PBDS",88,0],["N62",6496,5399,763,62,"PBDS",149,123],["N63",6213,4942,715,259,"PBDS",297,0],["N64",5725,5173,470,0,"PBDS",82,0],["N65",5037,4859,0,0,"PBDS",97,81],["N66",6921,6249,513,159,"PBDS",0,0],["N67",9039,8311,0,0,"PBDS",587,141],["N68",11567,5163,4069,93,"ASPIRASI",2204,38],["N69",10091,9067,399,0,"PBDS",294,331],["N70",11255,9043,1504,199,"PBDS",509,0],["N71",7984,6731,957,0,"PBDS",296,0],["N72",10086,8158,1139,0,"PBDS",789,0],["N73",10194,7606,1802,121,"ASPIRASI",665,0],["N74",12391,7225,3992,152,"ASPIRASI",1022,0],["N75",16909,12431,2944,511,"PBDS",1023,0],["N76",10960,10362,373,124,"PBDS",101,0],["N77",6461,5300,1093,0,"PBDS",68,0],["N78",5596,4587,810,0,"PBDS",199,0],["N79",8190,7922,0,0,"PBDS",206,62],["N80",5702,5354,268,0,"PBDS",80,0],["N81",4916,4694,57,0,"PBDS",110,55],["N82",7299,7134,0,0,"PBDS",165,0]];
-// 2026 candidate list: id|voters|largest ethnic group|incumbent~party|G: GPS|B: PBDS|H: PH (DAP)|K: PBK|O: others (name~party;...)
-const CAND=`N01|19911|Bidayuh|Billy Sujang~SUPP|G:Billy Sujang~SUPP|B:Bayang Teron|H:Lim Nee Kon|O:Jileng Kiong~ASPIRASI
-N02|30002|Bidayuh|Henry Harry Jinep~PDP|G:Henry Harry Jinep~PDP|B:Daniel Jani Unggu
-N03|16924|Malay|Azizul Annuar Adenan~PBB|G:Azizul Annuar Adenan~PBB
-N04|41453|Malay|Abdul Rahman Junaidi~PBB|G:Abdul Rahman Junaidi~PBB
-N05|27505|Malay|Hazland Abang Hipni~PBB|G:Hazland Abang Hipni~PBB
-N06|56019|Malay|Fazzrudin Abdul Rahman~PBB|G:Fazzrudin Abdul Rahman~PBB
-N07|40555|Malay|Sharifah Hasidah Sayeed Aman Ghazali~PBB|G:Sharifah Hasidah Sayeed Aman Ghazali~PBB
-N08|20422|Malay|Ibrahim Baki~PBB|G:Ibrahim Baki~PBB
-N09|24106|Chinese|Chong Chieng Jen~DAP|G:Nicholas Wung Duk Ying~SUPP|H:Michael Kong Feng Nian|K:Tiong Ing Neng
-N10|38029|Chinese|Violet Yong Wui Wui~DAP|G:Wee Hong Seng~SUPP|H:Violet Yong Wui Wui|K:Chiang Chen Kiat
-N11|47315|Chinese|See Chee How~IND|G:See Chee How~SUPP|H:Kelvin Yii Lee Wuen|K:Voon Lee Shan|O:Peter John Jaban~IND
-N12|48460|Chinese|Wilfred Yap Yau Sin~SUPP|G:Wilfred Yap Yau Sin~SUPP|H:Chong Chieng Jen|K:Lue Cheng Hing
-N13|39721|Chinese|Lo Khere Chiang~SUPP|G:Lo Khere Chiang~SUPP|H:Jordan Soo Tian Ren
-N14|41114|Chinese|Sim Kui Hian~SUPP|G:Sim Kui Hian~SUPP|H:Sim Kiat Leng
-N15|19496|Malay|Abdul Karim Rahman Hamzah~PBB|G:Abdul Karim Rahman Hamzah~PBB
-N16|34810|Malay|Idris Buang~PBB|G:Dayang Nurfizawati Abang Abdul Karim~PBB
-N17|37044|Malay|Hamzah Brahim~PBB|G:Hamzah Brahim~PBB|K:Atet Dego
-N18|16699|Bidayuh|Miro Simuh~PBB|G:Miro Simuh~PBB|B:Bego Sepop|K:Michael Thomas Ason
-N19|35592|Bidayuh|Jerip Susil~PBB|G:Jerip Susil~PBB|B:Sanjan Daik|K:Rangen Jamang|O:Diog Dios~PBM
-N20|31874|Bidayuh|Roland Sagah Wee Inn~PBB|G:Roland Sagah Wee Inn~PBB|B:Lebanon Ero
-N21|21469|Bidayuh|Simon Sinang Bada~PBB|G:Simon Sinang Bada~PBB|B:Kembi Rigong|K:Anselm Diye|O:Roland Bangu~IND
-N22|20116|Bidayuh|Martin Ben~PBB|G:Martin Ben~PBB|B:Vincent Amis|K:Stephen Morgan Sungan
-N23|26996|Bidayuh|John Ilus~PBB|G:John Ilus~PBB|B:Joannes Ruba|K:Dominic Dado Sagin
-N24|10970|Malay|Aidel Lariwoo~PBB|G:Aidel Lariwoo~PBB
-N25|12802|Malay|Awla Dris~PBB|G:Yussuf Chik~PBB
-N26|10574|Malay|Abang Abdul Rahman Zohari Abang Openg~PBB|G:Abang Abdul Rahman Zohari Abang Openg~PBB
-N27|14447|Malay|Julaihi Narawi~PBB|G:Julaihi Narawi~PBB
-N28|14624|Malay|Dayang Noorazah Awang Sohor~PBB|G:Dayang Noorazah Awang Sohor~PBB
-N29|16211|Malay|Razaili Gapor~PBB|G:Awang Nashfarini Awang Sarbini~PBB
-N30|16939|Iban|Snowdan Lawan~PRS|G:Snowdan Lawan~PRS|B:Petrus Simon Awan
-N31|14743|Iban|Mong Dagang~PRS|G:Mong Dagang~PRS|B:Jimmy Uding|O:Mohd Melintang Abdullah @ Melintang Anak Milet~IND
-N32|21734|Iban|Francis Harden Hollis~SUPP|G:Leonard Libau Anol~SUPP|K:Peli Aron|O:Wilson Entebang~IND
-N33|15709|Iban|Johnical Rayong Ngipa~PDP|G:Johnical Rayong Ngipa~SUPP
-N34|15166|Iban|Malcom Mussen Lamoh~PRS|G:Malcom Mussen Lamoh~PRS|O:John Linang Mereejon~PBM
-N35|17382|Malay|Ricky @ Mohamad Razi Sitam~PBB|G:Ricky @ Mohamad Razi Sitam~PBB
-N36|13008|Iban|Gerald Rentap Jabu~PBB|G:Gerald Rentap Jabu~PBB
-N37|13493|Iban|Douglas Uggah Embas~PBB|G:Douglas Uggah Embas~PBB
-N38|12534|Malay|Mohamad Duri~PBB|G:Mohamad Duri~PBB|B:Thomas Buan
-N39|19070|Iban|Friday Belik~PDP|G:Friday Belik~PDP|B:John Antau Linggang|O:Empati Ningkan~IND;Edmund Uda Maleng~IND
-N40|15276|Malay|Mohd Chee Kadir~PBB|G:Nor E-Fadzwie Salleh~PBB|B:Belitang Abeng
-N41|19197|Melanau|Len Talif Salleh~PBB|G:Len Talif Salleh~PBB
-N42|15120|Melanau|Abdullah Saidol~PBB|G:Abdullah Saidol~PBB
-N43|15017|Melanau|Safiee Ahmad~PBB|G:Safiee Ahmad~PBB
-N44|14798|Melanau|Juanda Jaya~PBB|G:Juanda Jaya~PBB|O:Abdul Razak Siong~IND;Arshad Mostapa~IND
-N45|32971|Chinese|Huang Tiong Sii~SUPP|G:Huang Tiong Sii~SUPP
-N46|25186|Chinese|Ding Kuong Hiing~SUPP|G:Ding Kuong Hiing~SUPP|H:Roderick Wong Siew Lead
-N47|15022|Iban|William Mawan Ikom~PBB|G:William Mawan Ikom~PBB|O:Bruce Yee~IND;Tedong Gunda~IND
-N48|21616|Iban|Rolland Duat Jubin~PDP|G:Rolland Duat Jubin~PDP|O:Aren Sempurai~IND
-N49|15021|Iban|Anyi Jana~PRS|G:Alexander Donald~PRS|B:Tedwin Beti|O:Anyi Jana~IND
-N50|17553|Iban|Allan Siden Gramong~PBB|G:Allan Siden Gramong~PBB|B:Satia Brian
-N51|35464|Chinese|Chieng Jin Ek~SUPP|G:Chieng Jin Ek~SUPP|H:Stanley Chiew Sung Ngie|K:Stella Yii Ming Ching|O:Thomas Kiew~IND
-N52|56555|Chinese|Tiong King Sing~PDP|G:Tiong King Sing~PDP|B:Stanley Phua
-N53|22832|Chinese|Wong Soon Koh~PDP|G:Kelvin Lau Kor Jie~SUPP|H:Alice Lau Kiong Yieng
-N54|52601|Chinese|Michael Tiang Ming Tee~SUPP|G:Michael Tiang Ming Tee~SUPP|H:Irene Wong Lee Ting|K:Priscilla Lau
-N55|36312|Malay|Annuar Rapaee~PBB|G:Annuar Rapaee~PBB|O:Tiong Ing Tung~IND;Kho Mung Ming~IND;Tieh Sing Ming~IND
-N56|18664|Melanau|Fatimah Abdullah~PBB|G:Fatimah Abdullah~PBB
-N57|17002|Melanau|Royston Valentine~PBB|G:Royston Valentine~PBB
-N58|13872|Melanau|Abdul Yakub Arbi~PBB|G:Abdul Yakub Arbi~PBB|B:Timah Unchat
-N59|25718|Iban|Christopher Gira Sambang~PRS|G:Christopher Gira Sambang~PRS|B:Anthony Didy Entawamat
-N60|24308|Iban|John Sikie Tayai~PRS|G:John Sikie Tayai~PRS|B:John Brian Anthony
-N61|12301|Iban|Wilson Nyabong Ijang~PRS|G:Cerisologo Sabut~PRS|O:Larry Sng Wei Shien~PBM
-N62|16709|Iban|Lidam Assan~PBB|G:Lidam Assan~PBB
-N63|18831|Iban|Jefferson Jamit Unyat~PBB|G:Jefferson Jamit Unyat~PBB
-N64|16486|Iban|Nicholas Kudi Jantai Masing~PRS|G:Nicholas Kudi Jantai Masing~PRS|B:Leighton Manjah
-N65|12993|Kenyah|Liwan Lagang~PRS|G:Liwan Lagang~PRS|B:Richard Saging
-N66|17374|Kenyah|Kennedy Chukpai Ugon~PRS|G:Kennedy Chukpai Ugon~PRS|B:Ghosten Wan Imang
-N67|24036|Melanau|Iskandar Turkee~PBB|G:Iskandar Turkee~PBB|O:Abdul Jalil~IND
-N68|40923|Chinese|Johnny Pang Leong Ming~SUPP|G:Johnny Pang Leong Ming~SUPP|H:Chiew Chan Yew
-N69|23452|Iban|Stephen Rundi Utom~PBB|G:Stephen Rundi Utom~PBB|B:Bernard Tahim Bael
-N70|34035|Iban|Majang Renggi~PRS|G:Majang Renggi~PRS|B:Baba Emperan|K:Simon Petrus Nyandang
-N71|20878|Iban|Rosey Yunus~PBB|G:Nurfatin Syafawani Tahamat~PBB
-N72|40433|Iban|Ripin Lamat~PBB|G:Ripin Lamat~PBB
-N73|31595|Chinese|Sebastian Ting Chiew Yew~SUPP|G:Sebastian Ting Chiew Yew~SUPP|K:Devora Chung Shiew Yen
-N74|45072|Chinese|Adam Yii Siew Sang~SUPP|G:Adam Yii Siew Sang~SUPP|H:Voon Kai Foo|K:Leslie Ting Siong Ngiap
-N75|75641|Chinese|Lee Kim Shin~SUPP|G:Lee Kim Shin~SUPP|H:Alan Ling Sie Kiong|K:Ngieng Sheng Chung|O:Tibin Sidu~IND
-N76|26493|Iban|Penguang Manggil~PDP|G:Penguang Manggil~PDP|B:Jesica Sim
-N77|19402|Kenyah|Dennis Ngau~PBB|G:Dennis Ngau~PBB|B:Miri Janging|O:Tommy Raymond Jok~IND;George Laeng~IND
-N78|17212|Kelabit|Gerawat Gala~PBB|G:Gerawat Gala~PBB|B:Damien Epoi|O:Boyce Ngau Anyi~IND
-N79|28114|Malay|Abdul Rahman Ismail~PBB|G:Abdul Rahman Ismail~PBB|O:Ali Abdullah~IND
-N80|15949|Iban|Paulus Palu Gumbang~PBB|G:Jack Liam~PBB|B:Perri Lusong
-N81|14786|Lun Bawang|Baru Bian~PDP|G:Baru Bian~PDP|B:Peter Asut
-N82|20924|Malay|Awang Tengah Ali Hasan~PBB|G:Awang Tengah Ali Hasan~PBB`;
+// 2026 RESULT (baseline), one line per seat: id|GPS party that stood|winning party|valid votes in order PBB,SUPP,PDP,PRS,DAP,PBDS,PBK,PBM,ASPIRASI,IND
+// An all-zero vote list means the seat was unopposed (GPS returned on nomination day).
+const RES=`N01|SUPP|SUPP|0,8473,0,0,2514,936,0,0,67,0
+N02|PDP|PDP|0,0,12071,0,0,5197,0,0,0,0
+N03|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N04|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N05|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N06|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N07|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N08|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N09|SUPP|DAP|0,4810,0,0,7008,0,158,0,0,0
+N10|SUPP|DAP|0,8852,0,0,10003,0,462,0,0,0
+N11|SUPP|DAP|0,8668,0,0,11234,0,229,0,0,605
+N12|SUPP|SUPP|0,11925,0,0,11050,0,314,0,0,0
+N13|SUPP|SUPP|0,13316,0,0,6157,0,0,0,0,0
+N14|SUPP|SUPP|0,15347,0,0,4670,0,0,0,0,0
+N15|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N16|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N17|PBB|PBB|17285,0,0,0,0,0,1594,0,0,0
+N18|PBB|PBB|7209,0,0,0,0,2029,708,0,0,0
+N19|PBB|PBB|12584,0,0,0,0,2639,777,1913,0,0
+N20|PBB|PBB|13931,0,0,0,0,4300,0,0,0,0
+N21|PBB|PBB|9461,0,0,0,0,2240,339,0,0,141
+N22|PBB|PBB|10090,0,0,0,0,1925,404,0,0,0
+N23|PBB|PBB|11572,0,0,0,0,2231,310,0,0,0
+N24|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N25|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N26|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N27|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N28|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N29|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N30|PRS|PRS|0,0,0,8721,0,2918,0,0,0,0
+N31|PRS|PRS|0,0,0,6230,0,572,0,0,0,2220
+N32|SUPP|SUPP|0,5881,0,0,0,0,62,0,0,5746
+N33|SUPP|SUPP|0,0,0,0,0,0,0,0,0,0
+N34|PRS|PRS|0,0,0,5971,0,0,0,2784,0,0
+N35|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N36|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N37|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N38|PBB|PBB|7126,0,0,0,0,701,0,0,0,0
+N39|PDP|PDP|0,0,6388,0,0,318,0,0,0,5190
+N40|PBB|PBB|8599,0,0,0,0,920,0,0,0,0
+N41|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N42|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N43|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N44|PBB|PBB|6716,0,0,0,0,0,0,0,0,1480
+N45|SUPP|SUPP|0,0,0,0,0,0,0,0,0,0
+N46|SUPP|SUPP|0,9952,0,0,4879,0,0,0,0,0
+N47|PBB|PBB|4341,0,0,0,0,0,0,0,0,5091
+N48|PDP|PDP|0,0,7180,0,0,0,0,0,0,5552
+N49|PRS|IND|0,0,0,4186,0,192,0,0,0,4796
+N50|PBB|PBB|7001,0,0,0,0,2370,0,0,0,0
+N51|SUPP|SUPP|0,11227,0,0,5085,0,1420,0,0,140
+N52|PDP|PDP|0,0,19563,0,0,6194,0,0,0,0
+N53|SUPP|SUPP|0,11690,0,0,4053,0,0,0,0,0
+N54|SUPP|SUPP|0,13179,0,0,6374,0,4254,0,0,0
+N55|PBB|PBB|16641,0,0,0,0,0,0,0,0,1355
+N56|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N57|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N58|PBB|PBB|6272,0,0,0,0,1731,0,0,0,0
+N59|PRS|PRS|0,0,0,11476,0,3898,0,0,0,0
+N60|PRS|PRS|0,0,0,8186,0,5584,0,0,0,0
+N61|PRS|PBM|0,0,0,3107,0,0,0,3295,0,0
+N62|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N63|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N64|PRS|PRS|0,0,0,5410,0,1193,0,0,0,0
+N65|PRS|PRS|0,0,0,4724,0,1311,0,0,0,0
+N66|PRS|PRS|0,0,0,7019,0,2985,0,0,0,0
+N67|PBB|PBB|9530,0,0,0,0,0,0,0,0,4715
+N68|SUPP|SUPP|0,10169,0,0,9508,0,0,0,0,0
+N69|PBB|PBB|9896,0,0,0,0,4595,0,0,0,0
+N70|PRS|PRS|0,0,0,13893,0,2838,895,0,0,0
+N71|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N72|PBB|PBB|0,0,0,0,0,0,0,0,0,0
+N73|SUPP|SUPP|0,11067,0,0,0,0,2007,0,0,0
+N74|SUPP|SUPP|0,11344,0,0,5924,0,1326,0,0,0
+N75|SUPP|SUPP|0,20451,0,0,9177,0,752,0,0,727
+N76|PDP|PDP|0,0,10948,0,0,1945,0,0,0,0
+N77|PBB|PBB|4646,0,0,0,0,905,0,0,0,2018
+N78|PBB|PBB|6345,0,0,0,0,692,0,0,0,687
+N79|PBB|PBB|11314,0,0,0,0,0,0,0,0,417
+N80|PBB|PBB|7044,0,0,0,0,767,0,0,0,0
+N81|PDP|PDP|0,0,4501,0,0,704,0,0,0,0
+N82|PBB|PBB|0,0,0,0,0,0,0,0,0,0`;
 const COL={"GPS":"#8e1b1b","PH":"#e8706a","PBDS":"#b0489c","PBK":"#2bd9d9","OTH":"#6b6b66","IND":"#9a978c","DAP":"#c8102e","PBB":"#a8820a","SUPP":"#e8c200","PDP":"#5a45c8","PRS":"#2bd92b","ASPIRASI":"#3030f2","PBM":"#d9822b"};
 const AL=[
  {id:'GPS',name:'Gabungan Parti Sarawak',acr:'GPS'},
@@ -453,9 +491,9 @@ const PT={
  PBK:{name:'Parti Bumi Kenyalang',al:'PBK'},
  ASPIRASI:{name:'Sarawak People’s Aspiration Party',al:'OTH'},PBM:{name:'Parti Bangsa Malaysia',al:'OTH'},
  IND:{name:'Independent',al:'OTH'}};
-const ALL=[...AL,{id:'OTH',name:'Others',acr:'Others'}];
+const ALL=[...AL,{id:'ASPIRASI',name:PT.ASPIRASI.name,acr:'ASPIRASI'},{id:'PBM',name:PT.PBM.name,acr:'PBM'},{id:'IND',name:'Independents',acr:'IND'}];
 const ALI=['GPS','PH','PBDS','PBK'];
-const HEMI_AL=['PH','PBDS','PBK','OTH','GPS'];                // fixed positions, left→right
+const HEMI_AL=['PH','PBDS','PBK','ASPIRASI','PBM','IND','GPS'];                // fixed positions, left→right
 const HEMI_PT=['DAP','PBDS','PBK','ASPIRASI','PBM','IND','PDP','SUPP','PRS','PBB'];
 const MAJ=42,NSEAT=82;
 const $=id=>document.getElementById(id);
@@ -464,75 +502,73 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const dot=c=>`<span class="dot" style="background:${c}"></span>`;
 const alOf=k=>k==='OTH'||PT[k]&&PT[k].al==='OTH'?'OTH':(PT[k]?PT[k].al:k);
 
-/* ---------- seats: 2021 baseline + 2026 candidates ---------- */
-const CD={};
-CAND.trim().split('\n').forEach(l=>{
-  const p=l.split('|'),e={vot:+p[1],eth:p[2],inc:p[3].split('~'),G:null,H:null,B:null,K:null,O:[]};
-  p.slice(4).forEach(t=>{const k=t[0],body=t.slice(2);
-    if(k==='G'){const q=body.split('~');e.G=[q[0],q[1]];}
-    else if(k==='H')e.H=[body,'DAP'];
-    else if(k==='B')e.B=[body,'PBDS'];
-    else if(k==='K')e.K=[body,'PBK'];
-    else if(k==='O')body.split(';').forEach(x=>{const q=x.split('~');e.O.push([q[0],q[1]]);});
-  });
-  CD[p[0]]=e;
-});
-// Starting shares come straight from the 2021 result in each seat; a party that did not stand there in 2021 starts at 0%.
-// Shares are then rescaled to 100% among the candidates standing in 2026. Independents share that seat's 2021 independent vote.
-const SEATS=RAW.map(r=>{
-  const id=r[0],valid=r[1],g=r[2],h=r[3],d=r[4],dp=r[5],k=r[6],ind=r[7],e=CD[id];
-  const v21={GPS:g/valid*100,PH:h/valid*100,PBDS:dp==='PBDS'?d/valid*100:0,PBK:k/valid*100};
-  const c={GPS:e.G,PH:e.H,PBDS:e.B,PBK:e.K};
-  const nc=ALI.filter(a=>c[a]).length+e.O.length;
-  const w=ALI.map(a=>c[a]?v21[a]:0);
-  const pool=ind/valid*100,asp=dp==='ASPIRASI'?d/valid*100:0;
-  const nInd=e.O.filter(o=>o[1]==='IND').length;
-  const ow=e.O.map(o=>o[1]==='IND'?pool/nInd:o[1]==='ASPIRASI'?asp:0);
-  const sum=w.reduce((x,y)=>x+y,0)+ow.reduce((x,y)=>x+y,0);
-  const top=[g,h,d].indexOf(Math.max(g,h,d));
-  return{id,name:null,vot:e.vot,eth:e.eth,inc:e.inc,c,o:e.O,nc,unc:nc===1,
-    b:w.map(x=>x/sum*100),ob:ow.map(x=>x/sum*100),pg:v21.GPS,bw:['GPS','PH','PBDS'][top]};
-});
 const NAMES={N01:"Opar",N02:"Tasik Biru",N03:"Tanjong Datu",N04:"Pantai Damai",N05:"Demak Laut",N06:"Tupong",N07:"Samariang",N08:"Satok",N09:"Padungan",N10:"Pending",N11:"Batu Lintang",N12:"Kota Sentosa",N13:"Batu Kitang",N14:"Batu Kawah",N15:"Asajaya",N16:"Muara Tuang",N17:"Stakan",N18:"Serembu",N19:"Mambong",N20:"Tarat",N21:"Tebedu",N22:"Kedup",N23:"Bukit Semuja",N24:"Sadong Jaya",N25:"Simunjan",N26:"Gedong",N27:"Sebuyau",N28:"Lingga",N29:"Beting Maro",N30:"Balai Ringin",N31:"Bukit Begunan",N32:"Simanggang",N33:"Engkilili",N34:"Batang Ai",N35:"Saribas",N36:"Layar",N37:"Bukit Saban",N38:"Kalaka",N39:"Krian",N40:"Kabong",N41:"Kuala Rajang",N42:"Semop",N43:"Daro",N44:"Jemoreng",N45:"Repok",N46:"Meradong",N47:"Pakan",N48:"Meluan",N49:"Ngemah",N50:"Machan",N51:"Bukit Assek",N52:"Dudong",N53:"Bawang Assan",N54:"Pelawan",N55:"Nangka",N56:"Dalat",N57:"Tellian",N58:"Balingian",N59:"Tamin",N60:"Kakus",N61:"Pelagus",N62:"Katibas",N63:"Bukit Goram",N64:"Baleh",N65:"Belaga",N66:"Murum",N67:"Jepak",N68:"Tanjong Batu",N69:"Kemena",N70:"Samalaju",N71:"Bekenu",N72:"Lambir",N73:"Piasau",N74:"Pujut",N75:"Senadin",N76:"Marudi",N77:"Telang Usan",N78:"Mulu",N79:"Bukit Kota",N80:"Batu Danau",N81:"Ba'kelalan",N82:"Bukit Sari"};
+const PTY=['PBB','SUPP','PDP','PRS','DAP','PBDS','PBK','PBM','ASPIRASI','IND'];
+const GPSP=['PBB','SUPP','PDP','PRS'],OTHP=['ASPIRASI','PBM','IND'];
+
+/* ---------- seats: the 2026 result is the baseline ---------- */
+// Every alliance and every other party can take votes in every seat. A party that did not stand in 2026 starts at 0% there and only
+// gains votes if its statewide slider rises above its 2026 level. In the 29 unopposed seats the baseline is 100% GPS.
+const SEATS=RES.trim().split('\n').map(l=>{
+  const p=l.split('|'),id=p[0],gp=p[1],wp=p[2],v=p[3].split(',').map(Number);
+  const tot=v.reduce((x,y)=>x+y,0),unc=tot===0;
+  const gv=GPSP.reduce((x,k)=>x+v[PTY.indexOf(k)],0),vv=k=>v[PTY.indexOf(k)];
+  const sh=x=>unc?0:x/tot*100;
+  const b=[unc?100:sh(gv),sh(vv('DAP')),sh(vv('PBDS')),sh(vv('PBK'))];
+  const ob=OTHP.map(k=>sh(vv(k)));
+  const bw=GPSP.includes(wp)?'GPS':wp==='DAP'?'PH':(wp==='PBDS'||wp==='PBK')?wp:'OTH';
+  return{id,name:null,v,tot,unc,b,ob,os:null,bw,bp:wp,
+    c:{GPS:[null,gp],PH:[null,'DAP'],PBDS:[null,'PBDS'],PBK:[null,'PBK']},
+    o:OTHP.map(k=>[k,k])};
+});
 SEATS.forEach(s=>s.name=NAMES[s.id]);
 const NUNC=SEATS.filter(s=>s.unc).length;
+// Independents are pooled into one entry per seat. Where several stood, a winner is decided by the strongest single independent, so this holds
+// that candidate's fraction of the pooled independent vote. Only the five seats with two or more independents need it (all other independents stood alone):
+// N39 Krian Edmund Uda Maleng 4,869 of 5,190; N44 Jemoreng Arshad Mostapa 1,253 of 1,480; N47 Pakan Tedong Chakaw 3,437 of 5,091;
+// N55 Nangka Tiong Ing Tung 859 of 1,355; N77 Telang Usan Tommy Raymond Jok 1,884 of 2,018.
+const INDTOP={N39:4869/5190,N44:1253/1480,N47:3437/5091,N55:859/1355,N77:1884/2018};
+SEATS.forEach(s=>s.indF=INDTOP[s.id]||1);
 
 /* ---------- baselines ---------- */
-// Slider defaults = 2021 statewide result re-cut to 2026 lines: GPS includes PSB; PH = all 2021 PH votes; ASPIRASI and independents count as Others.
-const NB={GPS:0,PH:0,PBDS:0,PBK:0};let OB=0,V21=0;
-RAW.forEach(r=>{V21+=r[1];NB.GPS+=r[2];NB.PH+=r[3];if(r[5]==='PBDS')NB.PBDS+=r[4];NB.PBK+=r[6];});
-ALI.forEach(a=>NB[a]=NB[a]/V21*100);OB=100-ALI.reduce((x,a)=>x+NB[a],0);
-// GPS vote split between its member parties, by their 2021 strength in the seats they hold
-const PW={};let PWT=0;
-SEATS.forEach(s=>{const w=s.vot*s.pg,p=s.c.GPS[1];PW[p]=(PW[p]||0)+w;PWT+=w;});
+// Slider defaults = the 2026 statewide result as supplied: each party's votes over all votes cast in the contested seats.
+const PV={};PTY.forEach(k=>PV[k]=0);let V26=0;
+SEATS.forEach(s=>{V26+=s.tot;PTY.forEach((k,i)=>PV[k]+=s.v[i]);});
+const NB={GPS:GPSP.reduce((x,k)=>x+PV[k],0)/V26*100,PH:PV.DAP/V26*100,PBDS:PV.PBDS/V26*100,PBK:PV.PBK/V26*100};
+const OB=100-ALI.reduce((x,a)=>x+NB[a],0);
+// GPS vote split between its member parties, by their 2026 votes
+// Coalitions shown as expandable rows in the results table, with each member party's 2026 votes used to split the coalition's vote share
+const KIDS={GPS:GPSP,PH:['DAP']};
+const PW={},PWT={};
+Object.keys(KIDS).forEach(a=>{PWT[a]=0;KIDS[a].forEach(k=>{PW[k]=PV[k];PWT[a]+=PV[k];});});
 // other-party / independent baseline votes
-const OTHV={};
-SEATS.forEach(s=>{if(s.unc)return;s.o.forEach((o,j)=>{OTHV[o[1]]=(OTHV[o[1]]||0)+s.vot*s.ob[j]/100;});});
-const OTHT=Object.values(OTHV).reduce((x,y)=>x+y,0);
+const OTHV={};OTHP.forEach(k=>OTHV[k]=PV[k]);
+const OTHT=OTHP.reduce((x,k)=>x+OTHV[k],0);
+// How a seat's "Others" vote is divided between ASPIRASI, PBM and independents: by that seat's own 2026 shares, or, where none of them stood, by their statewide shares
+const OW=OTHP.map(k=>OTHV[k]/OTHT);
+SEATS.forEach(s=>{const oB=s.ob.reduce((x,y)=>x+y,0);s.os=oB>0?s.ob.map(x=>x/oB):OW.slice();});
 
 /* ---------- projection engine ---------- */
 function scale(T,N){if(N<=0)return 1;const th=.2*N;return T>=th?1:Math.max(0,T/th);}
 function projectSeat(s,T,othT){
   const v={};
-  if(s.unc){ALI.forEach(a=>v[a]=a==='GPS'?100:0);return{v,oth:[]};}
   let sum=0;
   ALI.forEach((a,i)=>{
-    if(!s.c[a]){v[a]=0;return;}
     const x=Math.max(0,s.b[i]+T[a]-NB[a])*scale(T[a],NB[a]);v[a]=x;sum+=x;
   });
   const oB=s.ob.reduce((x,y)=>x+y,0);
-  const vO=oB>0?Math.max(0,oB+othT-OB)*scale(othT,OB):0;
-  let ov=s.o.map((o,j)=>oB>0?s.ob[j]/oB*vO:0);
+  const vO=Math.max(0,oB+othT-OB)*scale(othT,OB);
+  let ov=s.os.map(w=>w*vO);
   sum+=vO;
-  if(sum<1e-9){ALI.forEach(a=>v[a]=s.c[a]?1:0);ov=ov.map(()=>1);sum=s.nc;}
+  if(sum<1e-9){ALI.forEach(a=>v[a]=1);ov=ov.map(()=>1);sum=ALI.length+ov.length;}
   ALI.forEach(a=>v[a]=v[a]/sum*100);
   const oth=s.o.map((o,j)=>({key:o[1],label:o[0],pct:ov[j]/sum*100,j}));
   return{v,oth};
 }
 function winnerOf(s,r,inc){
   const cand=ALI.filter(a=>s.c[a]).map(a=>({k:a,p:r.v[a],o:null}));
-  let topO=null;r.oth.forEach(o=>{if(!topO||o.pct>topO.pct)topO=o;});
-  if(topO)cand.push({k:'OTH',p:topO.pct,o:topO});
+  let topO=null,topE=0;r.oth.forEach(o=>{const e=o.pct*(o.key==='IND'?s.indF:1);if(!topO||e>topE){topO=o;topE=e;}});
+  if(topO)cand.push({k:'OTH',p:topE,o:topO});
   const mx=Math.max(...cand.map(c=>c.p));
   const tied=cand.filter(c=>mx-c.p<1e-9);
   if(tied.length>1){const t=tied.find(c=>c.k===inc);if(t)return t;return tied[0];}
@@ -548,15 +584,15 @@ function project(inp){
   return{T,othT,seats};
 }
 function tally(P){
-  const al={GPS:0,PH:0,PBDS:0,PBK:0,OTH:0},pt={};
-  P.seats.forEach(x=>{al[x.wal]++;pt[x.wpt]=(pt[x.wpt]||0)+1;});
+  const al={GPS:0,PH:0,PBDS:0,PBK:0,ASPIRASI:0,PBM:0,IND:0},pt={};
+  P.seats.forEach(x=>{al[x.wal==='OTH'?x.wpt:x.wal]++;pt[x.wpt]=(pt[x.wpt]||0)+1;});
   return{al,pt};
 }
-// 2021 result re-cut to 2026 lines (top of GPS / PH / PBDS-slot votes), used for the +/- column
+// 2026 winners (alliance and party), used for the +/- column
 const BASEW=SEATS.map(s=>s.bw);
-const BASEP=SEATS.map((s,i)=>BASEW[i]==='GPS'?s.c.GPS[1]:BASEW[i]==='PH'?'DAP':'PBDS');
-const BASE_AL={GPS:0,PH:0,PBDS:0,PBK:0,OTH:0},BASE_PT={};
-SEATS.forEach((s,i)=>{BASE_AL[BASEW[i]]++;BASE_PT[BASEP[i]]=(BASE_PT[BASEP[i]]||0)+1;});
+const BASEP=SEATS.map(s=>s.bp);
+const BASE_AL={GPS:0,PH:0,PBDS:0,PBK:0,ASPIRASI:0,PBM:0,IND:0},BASE_PT={};
+SEATS.forEach((s,i)=>{BASE_AL[BASEW[i]==='OTH'?BASEP[i]:BASEW[i]]++;BASE_PT[BASEP[i]]=(BASE_PT[BASEP[i]]||0)+1;});
 
 /* ---------- inputs ---------- */
 const lab=a=>`${a.name} (${a.acr})`;
@@ -634,7 +670,7 @@ function itemsFor(mode,tl){ // [{k,name,n}] with seats, in order of seats desc
     :Object.keys(PT).map(k=>({k,name:k,n:tl.pt[k]||0}));
   return L;
 }
-const labelOf=k=>k==='OTH'?'Others':(AL.find(a=>a.id===k)?AL.find(a=>a.id===k).acr:k);
+const labelOf=k=>{const a=AL.find(a=>a.id===k);return a?a.acr:k;};
 
 /* ---------- results card ---------- */
 function renderResults(){
@@ -648,23 +684,22 @@ function renderResults(){
 function chg(d){return d===0?`<span class="zer">0</span>`:`<span class="${d>0?'pos':'neg'}">${d>0?'+':'−'}${Math.abs(d)}</span>`;}
 function renderTable(){
   const T=P.T,rows=[];
-  const KIDS={GPS:['PBB','PRS','SUPP','PDP']};
   ALI.forEach(a=>{
-    const kids=(KIDS[a]||[]).map(p=>{const sh=PWT>0?T[a]*(PW[p]||0)/PWT:0,n=TL.pt[p]||0;
+    const kids=(KIDS[a]||[]).map(p=>{const sh=PWT[a]>0?T[a]*(PW[p]||0)/PWT[a]:0,n=TL.pt[p]||0;
       return{k:p,name:`${PT[p].name} (${p})`,sh,n,d:n-(BASE_PT[p]||0)};}).filter(c=>c.sh>=1||c.n>0);
     kids.sort((x,y)=>y.n-x.n||y.sh-x.sh);
     rows.push({k:a,name:lab(AL.find(x=>x.id===a)),sh:T[a],n:TL.al[a],d:TL.al[a]-BASE_AL[a],kids});
   });
   ['ASPIRASI','PBM','IND'].forEach(k=>{
     const sh=OTHT>0?(OTHV[k]||0)/OTHT*P.othT:0,w=TL.pt[k]||0;
-    rows.push({k,name:k==='IND'?'Independents (IND)':`${PT[k].name} (${k})`,sh,n:w,d:w,kids:[]});
+    rows.push({k,name:k==='IND'?'Independents (IND)':`${PT[k].name} (${k})`,sh,n:w,d:w-(BASE_PT[k]||0),kids:[]});
   });
   rows.sort((x,y)=>y.n-x.n||y.sh-x.sh);
   let h='';
   rows.forEach(r=>{
     if(r.sh<1&&r.n===0)return;
     const exp=openAl.has(r.k)&&r.kids.length;
-    if(!ALI.includes(r.k)){h+=`<tr class="ot"><td><span class="pn">${dot(COL[r.k])}${esc(r.name)}</span></td><td>${f1(r.sh)}%</td><td class="s">${r.n}</td><td>${chg(r.d)}</td></tr>`;return;}
+    if(!r.kids.length){h+=`<tr class="ot"><td><span class="pn">${dot(COL[r.k])}${esc(r.name)}</span></td><td>${f1(r.sh)}%</td><td class="s">${r.n}</td><td>${chg(r.d)}</td></tr>`;return;}
     h+=`<tr class="al" data-k="${r.k}" tabindex="0" role="button" aria-expanded="${!!exp}"><td><span class="pn">${r.kids.length?'<span class="ch"></span>':''}${dot(COL[r.k])}${esc(r.name)}</span></td><td>${f1(r.sh)}%</td><td class="s">${r.n}</td><td>${chg(r.d)}</td></tr>`;
     r.kids.forEach(c=>{h+=`<tr class="pr" data-p="${r.k}"${exp?'':' hidden'}><td><span class="pn">${dot(COL[c.k])}${esc(c.name)}</span></td><td>${f1(c.sh)}%</td><td class="s">${c.n}</td><td>${chg(c.d)}</td></tr>`;});
   });
@@ -710,23 +745,20 @@ function mix(c,bg,t){ // t=0 → bg, t=1 → c
 }
 function isDark(){return getComputedStyle(document.documentElement).getPropertyValue('--card').trim()==='#1f1f1c';}
 function seatShare(x,key){
-  if(mapMode==='al'){
-    if(key==='OTH'){return x.r.oth.reduce((m,o)=>Math.max(m,o.pct),0);}
-    return x.r.v[key];
-  }
-  if(PT[key].al==='OTH'){let m=0;x.r.oth.forEach(o=>{if(o.key===key&&o.pct>m)m=o.pct;});return m;}
+  if(OTHP.includes(key)){let m=0;x.r.oth.forEach(o=>{if(o.key===key&&o.pct>m)m=o.pct;});return m;}
+  if(mapMode==='al')return x.r.v[key];
   const c=x.s.c[PT[key].al];
   return c&&c[1]===key?x.r.v[PT[key].al]:0;
 }
 function mapKeys(){
   const cnt=mapMode==='al'?TL.al:TL.pt;
   let keys=mapMode==='al'?ALL.map(a=>a.id):Object.keys(PT);
-  keys=keys.filter(k=>(cnt[k]||0)>0||(mapMode==='al'?k!=='OTH':PT[k].al!=='OTH'));
   return keys.sort((a,b)=>(cnt[b]||0)-(cnt[a]||0));
 }
 function winKey(x){return mapMode==='al'?(x.wal==='OTH'?x.wpt:x.wal):x.wpt;}
-function baseKey(i){return mapMode==='al'?BASEW[i]:BASEP[i];}
+function baseKey(i){return mapMode==='al'?(BASEW[i]==='OTH'?BASEP[i]:BASEW[i]):BASEP[i];}
 function renderMap(){
+  if(mapHome!=='proj')return;
   const keys=mapKeys();
   if(mapView!=='win'&&mapView!=='gain'&&!keys.includes(mapView))mapView='win';
   $('mbtns').innerHTML=`<button class="cb" data-v="win" aria-pressed="${mapView==='win'}">Winner</button>`
@@ -746,8 +778,7 @@ function renderMap(){
   });
   let lg='';
   if(mapView==='win'){lg=keys.filter(k=>(mapMode==='al'?TL.al:TL.pt)[k]>0).map(k=>`<span class="i">${dot(COL[k])}${labelOf(k)}</span>`).join('');
-    // Others winners are coloured by their own party in alliance mode
-    if(mapMode==='al'){const extra=[...new Set(P.seats.filter(x=>x.wal==='OTH').map(x=>x.wpt))];lg=ALI.filter(a=>TL.al[a]>0).sort((a,b)=>TL.al[b]-TL.al[a]).map(k=>`<span class="i">${dot(COL[k])}${labelOf(k)}</span>`).join('')+extra.map(k=>`<span class="i">${dot(COL[k])}${k}</span>`).join('');}}
+    }
   else if(mapView==='gain'){lg=[...gainers.keys()].sort((a,b)=>gainers.get(b)-gainers.get(a)).map(k=>`<span class="i">${dot(COL[k])}${labelOf(k)}</span>`).join('')+`<span class="i">${dot('var(--nodata)')}No change</span>`;}
   else{lg=`<span class="grad">${f1(lo)}%<i style="background:linear-gradient(to right,${mix(COL[mapView],bg,.1)},${COL[mapView]})"></i>${f1(hi)}%</span>`;}
   $('mleg').innerHTML=lg;
@@ -757,15 +788,12 @@ function rowsFor(x){
   const r=x.r,s=x.s,out=[];
   ALI.forEach(a=>{const c=s.c[a];if(c)out.push({k:mapMode==='al'?a:c[1],l:mapMode==='al'?a:c[1],v:r.v[a],win:x.wal===a});});
   r.oth.forEach(o=>out.push({k:o.key,l:o.key,v:o.pct,win:x.wal==='OTH'&&x.wo&&x.wo.j===o.j}));
-  return out.sort((a,b)=>b.v-a.v);
+  return out.filter(o=>o.v>=.05||o.win).sort((a,b)=>b.v-a.v);
 }
 const tip=$('tip');
 let selPath=null;
-function showTip(i,ev){
-  const x=P.seats[i],s=x.s,box=$('mapbox').getBoundingClientRect();
-  const id=s.id.replace('N','N.');
-  tip.innerHTML=`<div class="t">${esc(id+' '+s.name)}</div>`
-    +rowsFor(x).map(o=>`<div class="r${o.win?' w':''}">${dot(COL[o.k])}<span>${esc(o.l)}</span><span class="p">${s.unc?'Unopposed':f1(o.v)+'%'}</span></div>`).join('');
+function placeTip(ev,i){
+  const box=$('mapbox').getBoundingClientRect();
   tip.style.display='block';
   let px=ev.clientX-box.left+10,py=ev.clientY-box.top+10;
   const tw=tip.offsetWidth,th=tip.offsetHeight;
@@ -777,6 +805,14 @@ function showTip(i,ev){
   if(selPath)selPath.classList.remove('sel');
   selPath=$('map').children[i];selPath.classList.add('sel');
 }
+function showTip(i,ev){
+  const x=P.seats[i],s=x.s;
+  const id=s.id.replace('N','N.');
+  tip.innerHTML=`<div class="t">${esc(id+' '+s.name)}</div>`
+    +rowsFor(x).map(o=>`<div class="r${o.win?' w':''}">${dot(COL[o.k])}<span>${esc(o.l)}</span><span class="p">${f1(o.v)}%</span></div>`).join('');
+  placeTip(ev,i);
+}
+function showTipFor(i,ev){if(mapHome==='proj')showTip(i,ev);else showProbTip(i,ev);}
 function hideTip(){tip.style.display='none';if(selPath){selPath.classList.remove('sel');selPath=null;}}
 // zoom / pan
 function applyVB(){$('map').setAttribute('viewBox',vb.join(' '));}
@@ -794,13 +830,14 @@ function clampVB(){vb[0]=Math.min(Math.max(vb[0],VB0[0]),VB0[0]+VB0[2]-vb[2]);vb
     if(moved){vb[0]=drag.vx-dx*vb[2]/r.width;vb[1]=drag.vy-dy*vb[3]/r.height;clampVB();applyVB();}});
   window.addEventListener('pointerup',e=>{box.classList.remove('drag');
     if(drag&&!moved){const t=e.target.closest&&e.target.closest('#map path');
-      if(t){showTip([...$('map').children].indexOf(t),e);}else if(!e.target.closest('.tip')&&!e.target.closest('.zb'))hideTip();}
+      if(t){if(!(simBusy&&mapHome==='prob'))showTipFor([...$('map').children].indexOf(t),e);}else if(!e.target.closest('.tip')&&!e.target.closest('.zb'))hideTip();}
     drag=null;});
   $('zin').onclick=()=>zoomAt(.7,.5,.5);$('zout').onclick=()=>zoomAt(1/.7,.5,.5);
   $('zrst').onclick=()=>{vb=VB0.slice();applyVB();hideTip();};
   document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();});
 })();
-$('mbtns').addEventListener('click',e=>{const b=e.target.closest('.cb');if(!b)return;mapView=b.dataset.v;renderMap();});
+$('mbtns').addEventListener('click',e=>{const b=e.target.closest('.cb');if(!b)return;
+  if(mapHome==='proj'){mapView=b.dataset.v;renderMap();}else{pmView=b.dataset.v;renderProbMap();}});
 
 /* ---------- toggles ---------- */
 function bindSeg(id,get,set){
@@ -809,58 +846,58 @@ function bindSeg(id,get,set){
 }
 bindSeg('segHemi',()=>hemiMode,m=>{hemiMode=m;renderResults();});
 bindSeg('segCo',()=>coMode,m=>{coMode=m;renderCoalition();});
-bindSeg('segMap',()=>mapMode,m=>{mapMode=m;mapView='win';renderMap();});
 
 /* ---------- main ---------- */
 function run(){
   const inp={};ALI.forEach(a=>inp[a]=readIn(a));
   P=project(inp);TL=tally(P);
-  renderResults();renderCoalition();renderMap();
+  renderResults();renderCoalition();renderMapCard();
   simSchedule();
 }
 
 /* ---------- Probability model ---------- */
-// One state-wide vote, three alliances plus Others, so there are no sub-national blocks (no reduced-error step).
+// One state-wide vote, three alliances plus three other parties, so there are no sub-national blocks (no reduced-error step).
 const SEED0=0x5EED1234;
-const PK=['GPS','PH','PBDS','PBK','OTH'];
+// The probability map shows wider uncertainty than the rest of the page: only the seat-level error is multiplied by this, in the map's own second pass.
+const MAP_SEAT_ERR_MULT=2;
+const PK=['GPS','PH','PBDS','PBK','ASPIRASI','PBM','IND'];
 const NBA=ALI.map(a=>NB[a]);
-const BIDX=BASEW.map(a=>ALI.indexOf(a));
+const KIND=PK.indexOf('IND');
+const BIDX=BASEW.map((a,i)=>PK.indexOf(a==='OTH'?BASEP[i]:a));
 const PRE=SEATS.map(s=>{
-  const has=ALI.map(a=>!!s.c[a]),oB=s.ob.reduce((x,y)=>x+y,0);
-  let fb=0,best=-1;ALI.forEach((a,i)=>{if(has[i]&&s.b[i]>best){best=s.b[i];fb=i;}});
-  return{unc:s.unc,has,b:s.b,oB,o:s.ob,fb,sd:s.b.map(x=>Math.sqrt(Math.max(x,.5)/20)),osd:s.ob.map(x=>Math.sqrt(Math.max(x,.5)/20))};
+  const oB=s.ob.reduce((x,y)=>x+y,0);
+  let fb=0,best=-1;ALI.forEach((a,i)=>{if(s.b[i]>best){best=s.b[i];fb=i;}});
+  return{b:s.b,oB,os:s.os,indF:s.indF,fb,sd:s.b.map(x=>Math.sqrt(Math.max(x,.5)/20)),osd:s.ob.map(x=>Math.sqrt(Math.max(x,.5)/20))};
 });
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function rngFor(i){let h=Math.imul((i+SEED0)|0,0x9E3779B1);h^=h>>>16;h=Math.imul(h,0x85EBCA6B);h^=h>>>13;return mulberry(h);}
 function gz(r){return Math.sqrt(-2*Math.log(1-r()))*Math.cos(6.283185307179586*r());}
-// Lean projection: same rules as project(), but returns only alliance seat totals [GPS,PH,PBDS,PBK,Others].
-// sh = vote shares in that order; E = seat-level error (0 = no noise); rnd = random source (only used when E>0).
-function leanTotals(sh,E,rnd){
+// Lean projection: same rules as project(), but returns seat totals per party/alliance, in PK order.
+// sh = vote shares in that order; E = seat-level error (0 = no noise); rnd = random source (only used when E>0);
+// onSeat(i,k) is an optional callback that reports each seat's winner (index into PK), so no per-seat objects are built.
+function leanTotals(sh,E,rnd,onSeat){
   const sc=[0,1,2,3].map(k=>scale(sh[k],NBA[k]));sc.push(scale(sh[4],OB));
-  const cnt=[0,0,0,0,0],p=[0,0,0,0,0];
+  const NK=PK.length,cnt=PK.map(()=>0),p=PK.map(()=>0);
   for(let i=0;i<NSEAT;i++){
     const q=PRE[i];
-    if(q.unc){cnt[0]++;continue;}
     let sum=0;
     for(let k=0;k<4;k++){
-      if(!q.has[k]){p[k]=0;continue;}
       let x=Math.max(0,q.b[k]+sh[k]-NBA[k])*sc[k];
       if(E>0)x=Math.max(0,x+gz(rnd)*E*q.sd[k]);
       p[k]=x;sum+=x;
     }
-    const vO=q.oB>0?Math.max(0,q.oB+sh[4]-OB)*sc[4]:0;
-    let bo=0;
-    for(let j=0;j<q.o.length;j++){
-      let x=q.oB>0?q.o[j]/q.oB*vO:0;
+    const vO=Math.max(0,q.oB+sh[4]-OB)*sc[4];
+    for(let j=0;j<q.os.length;j++){
+      let x=q.os[j]*vO;
       if(E>0)x=Math.max(0,x+gz(rnd)*E*q.osd[j]);
-      if(x>bo)bo=x;sum+=x;
+      p[4+j]=x;sum+=x;
     }
-    if(sum<1e-9){cnt[q.fb]++;continue;}
-    const f=100/sum;for(let k=0;k<4;k++)p[k]*=f;p[4]=bo*f;
-    const mx=Math.max(p[0],p[1],p[2],p[3],p[4]);
+    if(sum<1e-9){cnt[q.fb]++;if(onSeat)onSeat(i,q.fb);continue;}
+    const f=100/sum;let mx=0;
+    for(let k=0;k<NK;k++){p[k]*=f;if(k===KIND)p[k]*=q.indF;if(p[k]>mx)mx=p[k];}
     let w=-1,nt=0,inc=false;
-    for(let k=0;k<5;k++)if(mx-p[k]<1e-9){nt++;if(w<0)w=k;if(k===BIDX[i])inc=true;}
-    cnt[nt>1&&inc?BIDX[i]:w]++;
+    for(let k=0;k<NK;k++)if(mx-p[k]<1e-9){nt++;if(w<0)w=k;if(k===BIDX[i])inc=true;}
+    const wk=nt>1&&inc?BIDX[i]:w;cnt[wk]++;if(onSeat)onSeat(i,wk);
   }
   return cnt;
 }
@@ -869,11 +906,15 @@ let VE=10,SE=3,NR=1000,CACHE=null,SIM=null,simShown=null,simT=0,simTok=0,simFirs
 const coSet=new Set();
 const simKey=()=>JSON.stringify([ALI.map(readIn),VE,SE,NR]);
 function setStale(b){$('simRes').classList.toggle('stale',b);}
+let simBusy=false;
+function applyMapStale(){const dim=simBusy&&mapHome==='prob';$('mapbox').classList.toggle('stale',dim);if(dim)hideTip();}
+function setBusy(b){simBusy=b;applyMapStale();}
 function setProg(f){const e=$('progb');if(f<0){e.style.opacity='0';return;}e.style.opacity='1';e.style.width=(f*100).toFixed(1)+'%';}
 function simSchedule(){
   const k=simKey();clearTimeout(simT);simTok++;setProg(-1);
-  if(k===simShown){setStale(false);return;}
+  if(k===simShown){setStale(false);setBusy(false);return;}
   if(SIM)setStale(true);
+  setBusy(true);
   const d=simFirst?0:500;simFirst=false;
   simT=setTimeout(()=>simStart(k),d);
 }
@@ -881,38 +922,49 @@ function simStart(key){
   const tok=++simTok;
   const inp=ALI.map(readIn),oth=Math.max(0,100-inp.reduce((a,b)=>a+b,0)),sh0=[...inp,oth];
   const sig=JSON.stringify([inp,VE,SE]);
-  if(!CACHE||CACHE.sig!==sig)CACHE={sig,done:0,arr:[0,1,2,3,4].map(()=>new Uint8Array(5000))};
+  if(!CACHE||CACHE.sig!==sig)CACHE={sig,done:0,arr:PK.map(()=>new Uint8Array(5000)),win:new Uint8Array(5000*NSEAT)};
   const C=CACHE,N=NR,sg=VE/100,E=SE,zero=sg===0&&E===0;
-  const cen=zero?leanTotals(sh0,0,null):null;   // zero error: every run is the central projection, no noise at all
+  // zero error: every run is the central projection, so compute it once and give every run its winners
+  let cen=null,cenWin=null;
+  if(zero){cenWin=new Uint8Array(NSEAT);cen=leanTotals(sh0,0,null,(i,k)=>{cenWin[i]=k;});}
+  // national vote-share scenario for run r (same seed index => identical scenario in both passes)
+  function scenario(r){
+    const rnd=rngFor(r);let s=sh0;
+    const z=[0,1,2,3,4].map(()=>gz(rnd));
+    if(sg>0){s=sh0.map((v,k)=>v*Math.exp(sg*z[k]));const f=100/s.reduce((a,b)=>a+b,0);s=s.map(v=>v*f);}
+    return{s,rnd};
+  }
   function step(){
     if(tok!==simTok)return;
     const t0=performance.now();
     while(C.done<N){
-      const r=C.done;let c;
-      if(zero)c=cen;
+      const r=C.done,wo=r*NSEAT;let c;
+      if(zero){c=cen;C.win.set(cenWin,wo);}
       else{
-        const rnd=rngFor(r);let s=sh0;
-        const z=[0,1,2,3,4].map(()=>gz(rnd));
-        if(sg>0){s=sh0.map((v,k)=>v*Math.exp(sg*z[k]));const f=100/s.reduce((a,b)=>a+b,0);s=s.map(v=>v*f);}
-        c=leanTotals(s,E,E>0?rnd:null);
+        const rec=(i,k)=>{C.win[wo+i]=k;};
+        const a=scenario(r);
+        // pass 1: errors as set; feeds the seat totals (and the map too when there is no seat-level error to double)
+        c=leanTotals(a.s,E,E>0?a.rnd:null,E>0?null:rec);
+        // pass 2: same seed, seat-level error doubled; feeds the probability map only
+        if(E>0){const b=scenario(r);leanTotals(b.s,E*MAP_SEAT_ERR_MULT,b.rnd,rec);}
       }
-      for(let k=0;k<5;k++)C.arr[k][r]=c[k];
+      for(let k=0;k<PK.length;k++)C.arr[k][r]=c[k];
       C.done++;
       if(performance.now()-t0>25)break;
     }
     if(C.done<N){setProg(C.done/N);setTimeout(step,0);return;}
-    simShown=key;computeSim(N);setStale(false);setProg(-1);
+    simShown=key;setBusy(false);computeSim(N);setStale(false);setProg(-1);
   }
   setProg(Math.min(1,C.done/N));step();
 }
 function computeSim(N){
   const raw=CACHE.arr.map(a=>a.subarray(0,N)),sorted=raw.map(a=>Uint8Array.from(a).sort());
-  const maj=[0,0,0,0,0],lead=[0,0,0,0,0],any=[0,0,0,0,0];
+  const NK=PK.length,maj=PK.map(()=>0),lead=PK.map(()=>0),any=PK.map(()=>0);
   for(let r=0;r<N;r++){
     let mx=0;
-    for(let k=0;k<5;k++){const v=raw[k][r];if(v>0)any[k]++;if(v>mx)mx=v;}
-    if(mx>=MAJ){for(let k=0;k<5;k++)if(raw[k][r]===mx){maj[k]++;break;}}
-    else{let nt=0;for(let k=0;k<5;k++)if(raw[k][r]===mx)nt++;for(let k=0;k<5;k++)if(raw[k][r]===mx)lead[k]+=1/nt;}
+    for(let k=0;k<NK;k++){const v=raw[k][r];if(v>0)any[k]++;if(v>mx)mx=v;}
+    if(mx>=MAJ){for(let k=0;k<NK;k++)if(raw[k][r]===mx){maj[k]++;break;}}
+    else{let nt=0;for(let k=0;k<NK;k++)if(raw[k][r]===mx)nt++;for(let k=0;k<NK;k++)if(raw[k][r]===mx)lead[k]+=1/nt;}
   }
   const qf=(a,p)=>a[Math.min(a.length-1,Math.max(0,Math.round(p*(a.length-1))))];
   const rows=[];
@@ -920,7 +972,9 @@ function computeSim(N){
   rows.sort((a,b)=>b.med-a.med||b.p95-a.p95);
   SIM={N,raw,sorted,maj,lead,rows,qf};
   if(!rows.some(x=>x.id===histK))histK=rows.length?rows[0].id:'GPS';
+  computeMap(N);
   renderSim();
+  if(mapHome==='prob')renderProbMap();
 }
 const hatch=c=>`repeating-linear-gradient(135deg,${c} 0 3px,var(--card) 3px 6px)`;
 const pf=(x,N)=>{if(x<=0)return'0%';const p=x/N*100;return p<.05?'<0.1%':f1(p)+'%';};
@@ -999,6 +1053,114 @@ function renderCo(){
   h.addEventListener('pointerdown',at);h.addEventListener('pointermove',at);
   h.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')setHover(null);});
 })();
+
+/* ---------- probability map + mode toggle ---------- */
+// One map card, moved between the two views, so zoom and pan carry over.
+let mapHome='proj',PM=null,pmMode='al',pmView='ml';
+const renderMapCard=()=>mapHome==='proj'?renderMap():renderProbMap();
+function syncSeg(){const m=mapHome==='proj'?mapMode:pmMode;[...$('segMap').children].forEach(c=>c.classList.toggle('on',c.dataset.m===m));}
+$('segMap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(mapHome==='proj'){mapMode=b.dataset.m;mapView='win';}else{pmMode=b.dataset.m;pmView='ml';}
+  syncSeg();renderMapCard();});
+
+// per-seat winner counts (alliance level, PK order) from the map's second-pass runs; the party view reads them through each seat's GPS party
+const GPSPI=SEATS.map(s=>PTY.indexOf(s.c.GPS[1]));
+const KPARTY=[-1,PTY.indexOf('DAP'),PTY.indexOf('PBDS'),PTY.indexOf('PBK'),PTY.indexOf('ASPIRASI'),PTY.indexOf('PBM'),PTY.indexOf('IND')];
+const PARTK=PTY.map((p,j)=>KPARTY.indexOf(j));
+const partyOf=(i,k)=>k===0?GPSPI[i]:KPARTY[k];
+const pmIds=mode=>mode==='al'?PK:PTY;
+function pmCount(i,key,mode){
+  const wc=PM.wc,NK=PK.length;
+  if(mode==='al')return wc[i*NK+PK.indexOf(key)];
+  const j=PTY.indexOf(key);
+  return j<4?(GPSPI[i]===j?wc[i*NK]:0):wc[i*NK+PARTK[j]];
+}
+function computeMap(N){
+  const NK=PK.length,NP=PTY.length,wc=new Uint16Array(NSEAT*NK),win=CACHE.win;
+  const anyA=new Uint32Array(NK),anyP=new Uint32Array(NP),sa=new Uint8Array(NK),sp=new Uint8Array(NP);
+  for(let r=0;r<N;r++){
+    sa.fill(0);sp.fill(0);const o=r*NSEAT;
+    for(let i=0;i<NSEAT;i++){const k=win[o+i];wc[i*NK+k]++;sa[k]=1;sp[partyOf(i,k)]=1;}
+    for(let k=0;k<NK;k++)anyA[k]+=sa[k];
+    for(let q=0;q<NP;q++)anyP[q]+=sp[q];
+  }
+  const expA=new Float64Array(NK),expP=new Float64Array(NP);
+  for(let i=0;i<NSEAT;i++)for(let k=0;k<NK;k++){const c=wc[i*NK+k];if(c){expA[k]+=c;expP[partyOf(i,k)]+=c;}}
+  // buttons: parties with at least a 0.5% chance of winning a seat, ordered by expected constituency wins
+  const pick=(ids,any,exp)=>ids.map((_,j)=>j).filter(j=>any[j]/N>=.005).sort((a,b)=>exp[b]-exp[a]||a-b).map(j=>ids[j]);
+  PM={N,wc,al:pick(PK,anyA,expA),pt:pick(PTY,anyP,expP)};
+}
+function fmtP(c,N){
+  if(c>=N)return'>99.9%';
+  const p=c/N*100;
+  if(p<.05)return'<0.1%';
+  return Math.min(99.9,Math.round(p*10)/10).toFixed(1)+'%';
+}
+function renderProbMap(){
+  if(mapHome!=='prob')return;
+  const mode=pmMode,ids=PM?PM[mode]:[];
+  if(pmView!=='ml'&&!ids.includes(pmView))pmView='ml';
+  $('mbtns').innerHTML=`<button class="cb" data-v="ml" aria-pressed="${pmView==='ml'}">Most likely</button>`
+    +ids.map(k=>`<button class="cb" data-v="${k}" aria-pressed="${pmView===k}">${dot(COL[k])}${labelOf(k)}</button>`).join('');
+  const dark=isDark(),bg=dark?[31,31,28]:[255,255,255],ne=dark?[58,58,53]:[222,220,213],paths=$('map').children;
+  if(!PM){
+    for(let i=0;i<paths.length;i++)paths[i].style.fill='var(--nodata)';
+    $('mleg').innerHTML='<span class="mu">Running the model…</span>';
+    hideTip();return;
+  }
+  const N=PM.N,all=pmIds(mode),lead=new Set();
+  SEATS.forEach((s,i)=>{
+    let fill;
+    if(pmView==='ml'){
+      let bk=all[0],bc=-1;
+      all.forEach(k=>{const c=pmCount(i,k,mode);if(c>bc){bc=c;bk=k;}});
+      lead.add(bk);
+      const pr=bc/N,t=pr<=1/3?.22:.22+.78*(pr-1/3)/(2/3);
+      fill=mix(COL[bk],ne,Math.min(1,t));
+    }else fill=mix(COL[pmView],bg,.1+.9*pmCount(i,pmView,mode)/N);
+    paths[i].style.fill=fill;
+  });
+  if(pmView==='ml'){
+    const g=dark?'#9c9b93':'#6a6963';
+    $('mleg').innerHTML=`<div class="mlcol"><div class="mlrow">${all.filter(k=>lead.has(k)).map(k=>`<span class="i">${dot(COL[k])}${labelOf(k)}</span>`).join('')}</div>`
+      +`<div class="grad"><span>Closer contest</span><i style="background:linear-gradient(to right,${mix(g,ne,.22)},${g})"></i><span>Near-certain</span></div></div>`;
+  }else{
+    $('mleg').innerHTML=`<div class="gbar"><i style="background:linear-gradient(to right,${mix(COL[pmView],bg,.1)},${COL[pmView]})"></i><div class="gl"><span>0%</span><span>50%</span><span>100%</span></div></div>`;
+  }
+  hideTip();
+}
+function showProbTip(i,ev){
+  if(!PM||simBusy)return;
+  const s=SEATS[i],N=PM.N,mode=pmMode;
+  const rows=pmIds(mode).map(k=>({k,c:pmCount(i,k,mode)})).filter(o=>o.c>0).sort((a,b)=>b.c-a.c);
+  const main=rows.filter(o=>o.c/N>=.01),rest=rows.length-main.length;
+  tip.innerHTML=`<div class="t">${esc(s.id.replace('N','N.')+' '+s.name)}</div>`
+    +main.map((o,j)=>`<div class="r${j===0?' w':''}">${dot(COL[o.k])}<span>${esc(labelOf(o.k))}</span><span class="p">${fmtP(o.c,N)}</span></div>`).join('')
+    +(rest?`<div class="r mu"><span>${rest} other${rest>1?'s':''} &lt;1%</span></div>`:'');
+  placeTip(ev,i);
+}
+
+// mode toggle: reveal the destination view, then move the map card into it, then redraw
+function setView(v,focus){
+  const prob=v==='prob';
+  $('tabProj').setAttribute('aria-selected',String(!prob));$('tabProb').setAttribute('aria-selected',String(prob));
+  $('tabProj').tabIndex=prob?-1:0;$('tabProb').tabIndex=prob?0:-1;
+  $('vProj').hidden=prob;$('vProb').hidden=!prob;
+  mapHome=v;
+  $(prob?'vProb':'vProj').appendChild($('cMap'));
+  $('mapH').textContent=prob?'Constituency winner probabilities':'Projected results map';
+  syncSeg();hideTip();applyMapStale();renderMapCard();
+  if(SIM)renderHist();
+  if(focus)$(prob?'tabProb':'tabProj').focus();
+}
+$('tabProj').addEventListener('click',()=>setView('proj'));
+$('tabProb').addEventListener('click',()=>setView('prob'));
+document.querySelector('.tabs').addEventListener('keydown',e=>{
+  const k=e.key;if(!['ArrowLeft','ArrowRight','Home','End'].includes(k))return;
+  e.preventDefault();
+  const cur=$('tabProb').getAttribute('aria-selected')==='true'?'prob':'proj';
+  setView(k==='Home'?'proj':k==='End'?'prob':cur==='proj'?'prob':'proj',true);
+});
 
 buildInputs();buildMap();resetIn();
 $('reset').addEventListener('click',resetIn);
