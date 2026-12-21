@@ -87,7 +87,7 @@
         <!-- START PASTING HERE -->
         <!-- ============================================================= -->
         
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>France Seat Projector</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -228,16 +228,34 @@ svg.mapsvg{display:block;width:100%;height:auto}
 #mcprog i{display:block;height:100%;width:0;background:var(--fg)}
 #mcprog[hidden]{display:none}
 .stale{opacity:.45;transition:opacity .15s}
+.modebox{background:color-mix(in srgb,var(--fg) 6%,var(--bg));border:1px solid var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.modebox>[role=tabpanel]{display:flex;flex-direction:column;gap:14px;min-width:0}
+.modetog{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.modetog .cap{text-align:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px}
+.modebtns{display:flex;gap:8px}
+.modebtns button{flex:1;min-width:0;height:46px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:600 1rem var(--sans);cursor:pointer}
+.modebtns button:hover{background:var(--soft)}
+.modebtns button[aria-selected=true]{background:var(--fg);color:var(--card)}
+.modebtns button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.mapcard.prob.busy{opacity:.45;pointer-events:none;transition:opacity .15s}
+.mapcard.prob .map-seat:hover{filter:brightness(.9)}
+.mapcard.prob .map-seat.sel{filter:brightness(.85);outline:none}
+.mapcard.prob .map-seat:focus{outline:none}
+.pleg{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.pleg>div{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}
+.pbar{align-items:center}.pbar .pg{width:150px;height:8px;border-radius:4px;flex:none}
+.pbar span{font-size:11px;color:var(--muted)}
+.p3{width:190px;justify-content:space-between!important;flex-wrap:nowrap!important;gap:0!important;font-size:11px;color:var(--muted)}
 .obar{display:flex;height:26px;border-radius:5px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
 .obar i{display:block;height:100%}
 .hatch{background-image:repeating-linear-gradient(45deg,var(--hatch) 0 3px,transparent 3px 6px)}
 .olegend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin-top:12px;font-size:12px}
 .olegend span{display:inline-flex;align-items:center;gap:6px}
 .olegend i{width:12px;height:12px;border-radius:2px;display:inline-block}
-.rng{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(150px,170px);align-items:stretch;gap:0 10px;font-size:13px}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(260px,340px);align-items:stretch;gap:0 18px;font-size:13px}
 .rng>div{padding:7px 0;border-top:1px solid var(--line);min-width:0}
 .rng>.h{padding:6px 0;border-top:0;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.rng .num{display:flex;align-items:center;justify-content:flex-end;font-variant-numeric:tabular-nums}
+.rng .num{display:flex;align-items:center;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}
 .rng>.pn2{display:flex;align-items:center}
 .rng>.rc{display:flex;flex-direction:column;justify-content:center}
 .rng>.h{display:flex;align-items:center}
@@ -281,7 +299,7 @@ svg.hist{display:block;width:100%;height:auto;touch-action:none}
 
 .dlabel{fill:var(--muted);font-size:10px;text-anchor:middle;pointer-events:none;font-family:var(--sans)}
 
-@media(max-width:520px){.rng .pf{display:none}}
+@media(max-width:520px){.rng{grid-template-columns:minmax(0,1fr) 56px minmax(160px,200px);gap:0 10px}.rng .pf{display:none}}
 
 .tip .sub2{font-size:11px;color:var(--muted);margin:-2px 0 3px}
 .dlabel{font-size:9px}
@@ -313,7 +331,7 @@ table.res th:not(:first-child){padding-left:4px;padding-right:4px;white-space:no
   </div>
   <div class="tiles t3">
     <div><div class="lab">Round 1 win</div><div class="val">Over 50% of votes and 25% of electorate</div></div>
-    <div><div class="lab">Round 2 entry</div><div class="val">Top two, or 12.5% of electorate</div></div>
+    <div><div class="lab">Round 2 entry</div><div class="val">Top two, plus anyone over 12.5% of registered voters</div></div>
   </div>
 </details>
 
@@ -328,6 +346,9 @@ table.res th:not(:first-child){padding-left:4px;padding-right:4px;white-space:no
   <div class="resetrow"><button class="btn" id="reset" type="button">Reset</button></div>
 </section>
 
+<div class="modebox">
+<div class="modetog"><div class="cap">Select model</div><div class="modebtns" role="tablist" aria-label="Select model"><button id="tabR" role="tab" type="button" aria-selected="true" aria-controls="viewR">Projected results</button><button id="tabP" role="tab" type="button" aria-selected="false" aria-controls="viewP" tabindex="-1">Probability model</button></div></div>
+<div id="viewR" role="tabpanel" aria-labelledby="tabR">
 <section class="card">
   <h2>Projected results</h2>
   <div id="hemi"></div>
@@ -341,8 +362,8 @@ table.res th:not(:first-child){padding-left:4px;padding-right:4px;white-space:no
   <div class="coalnote" id="coalnote"></div>
 </section>
 
-<section class="card mapcard">
-  <h2>Projected results map</h2>
+<section class="card mapcard" id="mapcard">
+  <h2 id="maph">Projected results map</h2>
   <div class="center mapbtns" id="mapbtns"></div>
   <div class="mapwrap" id="mapwrap">
     <svg class="mapsvg" id="mapMainland" viewBox="95 4 495 456" role="img" aria-label="Map of constituencies"></svg>
@@ -352,8 +373,9 @@ table.res th:not(:first-child){padding-left:4px;padding-right:4px;white-space:no
   <div class="overseas" id="mapOverseas"></div>
   <div class="maplegend" id="maplegend"></div>
 </section>
-
-<section class="card">
+</div>
+<div id="viewP" role="tabpanel" aria-labelledby="tabP" hidden>
+<section class="card" id="probsec">
   <h2>Probability model</h2>
   <div class="mcsec">
     <h3>Settings</h3>
@@ -371,6 +393,8 @@ table.res th:not(:first-child){padding-left:4px;padding-right:4px;white-space:no
     <div class="mcsec"><h3>Seat distribution</h3><div class="center" id="hchips"></div><div class="histtip" id="histtip"></div><div id="hist"></div></div>
   </div>
 </section>
+</div>
+</div>
 <p class="sources">Sources: Ministry of the Interior, 2024 legislative election results (data.gouv.fr, Licence Ouverte 2.0); INSEE, population estimate; Freedom House, Freedom in the World 2026; National Assembly and Electoral Code, electoral system; Natural Earth via world-atlas, world map; flag-icons, flag.</p>
 </div>
 <script>
@@ -399,25 +423,32 @@ const SEATS=DATA.seats.map(s=>{
 // Non-regionalist parties contest every seat (starting from 0% where they did not stand in 2024); regionalists and individual dissident groups keep their 2024 seats only.
 const EVERYWHERE=['Independent','Sovereigntist right','Solidarité et Progrès (sovereigntist)','UPR - Union Populaire Républicaine (sovereigntist right)'].map(l=>{if(!(l in OGI))throw new Error('missing '+l);return OGI[l];});
 SEATS.forEach(s=>EVERYWHERE.forEach(g=>{if(!s.oc.some(c=>c.g===g))s.oc.push({g,name:OG[g]+' candidate',base:0});}));
+// New parties (Dec 2026): no 2024 data, so 0% in every seat at baseline; a national slider adds the same share to every seat.
+// Runoff transfers copy the 2024 flows of the camp each party comes from (class 1 = LR & centre-right).
+const NEWP=[['NE','Nouvelle Énergie',1],['HOR','Horizons',2]];
+const NEWK=NEWP.map(p=>p[0]), NEWG=NEWP.map(p=>ogroup(p[1])), PROXY={};
+NEWP.forEach((p,i)=>{const g=NEWG[i];PROXY[g]=p[2];SEATS.forEach(s=>s.oc.push({g,name:p[1]+' candidate',base:0}));});
 const NS=SEATS.length, NOG=OG.length, NG=NCORE+NOG;
 const MAXE=NCORE+Math.max(...SEATS.map(s=>s.oc.length));
 const TOTE=SEATS.reduce((a,s)=>a+s.e,0);
 const BG=new Float64Array(NOG);  // national baseline % of each Other party
 SEATS.forEach(s=>s.oc.forEach(c=>BG[c.g]+=c.base*s.e/TOTE));
-const OTHER_BASE=nat2024.Other;
+const OTHER_BASE=nat2024.Other; NEWK.forEach(k=>nat2024[k]=0);
 function mkRate(bd){const r=new Float64Array(121);CLS.forEach((e,i)=>CLS.forEach((x,j)=>{
   let v=0.3; const E=DATA.transferMatrixExtended, M=DATA.transferMatrix;
   if(bd&&E[e]&&E[e][x]!==undefined)v=E[e][x]; else if(M[e]&&M[e][x]!==undefined)v=M[e][x]; r[i*11+j]=v;}));return r;}
 const RATE=[mkRate(false),mkRate(true)];
 function adj(l,B,T){const th=0.2*B; if(T>=th)return l+T-B; const v=l+th-B; return (v>0?v:0)*(th>0?T/th:0);}
-function normT(t){const s=['RN','LR','ENS','NFP','FarRight','FarLeft','Other'].reduce((a,b)=>a+t[b],0)||1;const o={};for(const b in t)o[b]=t[b]*100/s;return o;}
+function normT(t){const s=['RN','LR','ENS','NFP','FarRight','FarLeft','Other',...NEWK].reduce((a,b)=>a+(t[b]||0),0)||1;const o={};for(const b in t)o[b]=t[b]*100/s;return o;}
 const _v=new Float64Array(MAXE), _raw=new Float64Array(MAXE);
-// P: {T:{RN..FarLeft,Other} (percent, any sum), breakdown, sub:[4 national points], front, noise:{err,z()}|null}
+// P: {T:{RN..FarLeft,Other,NE,HOR} (percent, any sum), breakdown, sub:[4 national points], front, noise:{err,z()}|null}
 function project(P,detail){
   const t=normT(P.T), bd=!!P.breakdown, RT=RATE[bd?1:0];
   const Tc=CORE.map(b=>t[b]), Bc=CORE.map(b=>nat2024[b]);
   const sc=t.Other/OTHER_BASE, Tg=new Float64Array(NOG);
   for(let g=0;g<NOG;g++)Tg[g]=BG[g]*sc;
+  NEWK.forEach((k,i)=>Tg[NEWG[i]]=t[k]||0);
+  const px=g=>{const c=PROXY[g];return c===undefined?10:(c===3&&bd?7:c);};
   let subW=null;
   if(bd){const tot=P.sub.reduce((a,b)=>a+b,0)||1; subW=P.sub.map(x=>x/tot);}
   const votesAll=new Float64Array(NS*MAXE), qual=new Int8Array(NS*MAXE), qn=new Int8Array(NS), win=new Int8Array(NS).fill(-1);
@@ -431,8 +462,8 @@ function project(P,detail){
     for(let b=0;b<6;b++){let r=adj(s.base[b],Bc[b],Tc[b]); if(r<0)r=0;
       if(nz&&r>0){const sd=nz.err*Math.sqrt(Math.max(s.base[b],0.5)/20); r+=nz.z()*sd; if(r<0)r=0;}
       _raw[b]=r; sum+=r;}
-    for(let j=0;j<m;j++){const c=s.oc[j]; let r=adj(c.base,BG[c.g],Tg[c.g]); if(r<0)r=0;
-      if(nz&&r>0){const sd=nz.err*Math.sqrt(Math.max(c.base,0.5)/20); r+=nz.z()*sd; if(r<0)r=0;}
+    for(let j=0;j<m;j++){const c=s.oc[j]; let r=c.w!==undefined?Tg[c.g]*c.w:adj(c.base,BG[c.g],Tg[c.g]); if(r<0)r=0;
+      if(nz&&r>0){const sd=nz.err*Math.sqrt(Math.max(c.base,c.w===undefined&&c.base===0&&PROXY[c.g]!==undefined?r:0,0.5)/20); r+=nz.z()*sd; if(r<0)r=0;}
       _raw[NCORE+j]=r; sum+=r;}
     if(sum<=0){skip[si]=1;continue;}
     const k=e/sum;
@@ -472,13 +503,13 @@ function project(P,detail){
       if(isF){let best=-1; list.forEach(j=>{if(j!==0&&(best<0||V[j]>V[best]))best=j;}); list=[0,best];}
       const isQ=new Uint8Array(nE); list.forEach(j=>isQ[j]=1);
       for(let j=0;j<nE;j++)T2[j]=isQ[j]?V[j]:0;
-      for(let j=0;j<nE;j++){ if(isQ[j]||!(V[j]>0))continue; const ec=j<NCORE?j:10;
-        for(let q=0;q<list.length;q++){const r=list[q]; const rc=r<NCORE?r:10; T2[r]+=V[j]*RT[ec*11+rc];} }
+      for(let j=0;j<nE;j++){ if(isQ[j]||!(V[j]>0))continue; const ec=j<NCORE?j:px(s.oc[j-NCORE].g);
+        for(let q=0;q<list.length;q++){const r=list[q]; const rc=r<NCORE?r:px(s.oc[r-NCORE].g); T2[r]+=V[j]*RT[ec*11+rc];} }
       w=list[0]; for(let q=1;q<list.length;q++){if(T2[list[q]]>T2[w])w=list[q];}
       mode=isF?'front':'r2';
       if(detail){q2=list.map(j=>({g:j<NCORE?j:NCORE+s.oc[j-NCORE].g,name:j<NCORE?null:s.oc[j-NCORE].name,votes:T2[j]}));}
     }
-    const wg=w<NCORE?w:NCORE+s.oc[w-NCORE].g; counts[wg]++;
+    const wg=w<NCORE?w:NCORE+s.oc[w-NCORE].g; counts[wg]++; if(P.onSeat)P.onSeat(si,wg);
     if(detail){
       const t1=[]; for(let j=0;j<nE;j++){ if(V[j]>0){const g=j<NCORE?j:NCORE+s.oc[j-NCORE].g; t1.push({g,name:j<NCORE?null:s.oc[j-NCORE].name,votes:V[j]}); natV[g]+=V[j];} }
       res.push({i:si,k:s.k,d:s.d,c:s.c,e:s.e,ins:s.i,t1,t2:q2,winner:wg,winnerName:w<NCORE?null:s.oc[w-NCORE].name,mode});
@@ -525,16 +556,18 @@ const COL={
 "Tavini": "#c08eb9",
 "UC": "#b97418",
 "SetP": "#8aca60",
-"UPR": "#26d191"
+"UPR": "#26d191",
+"NE": "#1b3f8f",
+"HOR": "#f28c28"
 };
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f1=v=>(Math.round(v*10)/10).toFixed(1);
 const MAJ=289, NSEATS=577;
 // ---- party metadata
-const KEY7=['RN','LR','ENS','NFP','FarRight','FarLeft','Other'];
+const KEY7=['RN','LR','ENS','NFP','FarRight','FarLeft','Other',...NEWK];
 const CORE_META=[['National Rally','RN','RN'],['The Republicans & allies','LR','LR'],['Together','ENS','ENS'],['New Popular Front','NFP','NFP'],['Reconquest & other far right','REC','FarRight'],['Workers’ Struggle & other far left','LO','FarLeft'],['France Unbowed','LFI','LFI'],['Socialist Party','PS','PS'],['The Ecologists','LE','Greens'],['French Communist Party','PCF','PCF']];
-const OG_META=[['France Arise','DLF','DLF'],['Independents','IND','Independent'],['Other regionalists','REG','Regionalist party'],['Other sovereigntist right','SOV','Sovereigntist right'],['Let’s Make Corsica','FEMU','Femu'],['Party of the Corsican Nation','PNC','PNC'],['Occitan Party','POC','Occitan'],['Breton Democratic Union','UDB','UDB'],['Party of the Mosellans','MOS','Mosellans'],['PS dissidents','PS-D','PSdiss'],['Regions and Peoples Solidarity','RPS','RPS'],['Renaissance dissidents','REN-D','RenDiss'],['Catalan regionalists','CAT','Catalan'],['Our Land','UL','UnserLand'],['Sabaudia','SAB','Sabaudia'],['Independents ex-LR','IND-LR','IndexLR'],['Péyi-A','PA','PeyiA'],['PALIMA','PAL','PALIMA'],['MDES','MDES','MDES'],['PLD','PLD','PLD'],['Tavini Huiraatira (Tahitian independence)','TAV','Tavini'],['Caledonian Union','UC','UC'],['Solidarity and Progress','S&P','SetP'],['Popular Republican Union','UPR','UPR']];
+const OG_META=[['France Arise','DLF','DLF'],['Independents','IND','Independent'],['Other regionalists','REG','Regionalist party'],['Other sovereigntist right','SOV','Sovereigntist right'],['Let’s Make Corsica','FEMU','Femu'],['Party of the Corsican Nation','PNC','PNC'],['Occitan Party','POC','Occitan'],['Breton Democratic Union','UDB','UDB'],['Party of the Mosellans','MOS','Mosellans'],['PS dissidents','PS-D','PSdiss'],['Regions and Peoples Solidarity','RPS','RPS'],['Renaissance dissidents','REN-D','RenDiss'],['Catalan regionalists','CAT','Catalan'],['Our Land','UL','UnserLand'],['Sabaudia','SAB','Sabaudia'],['Independents ex-LR','IND-LR','IndexLR'],['Péyi-A','PA','PeyiA'],['Party for the Liberation of Martinique','PAL','PALIMA'],['Movement for Decolonisation and Social Emancipation','MDES','MDES'],['For Guiana to Take Off','PLD','PLD'],['Tavini Huiraatira (Tahitian independence)','TAV','Tavini'],['Caledonian Union','UC','UC'],['Solidarity and Progress','S&P','SetP'],['Popular Republican Union','UPR','UPR'],['Nouvelle Énergie','NOE','NE'],['Horizons','HZN','HOR']];
 const G=[];
 const dotb=g=>`<i class="d" style="background:${G[g].c}"></i>`;
 CORE_META.forEach(m=>G.push({n:m[0],a:m[1],c:COL[m[2]],s24:0}));
@@ -557,7 +590,7 @@ function buildSliders(){
   const add=(id,label,color,indent,locked)=>{
     rows.push({id});
     h+=`<div class="row${indent?' indent':''}" style="--c:${color}"><div class="top"><i class="sw8" style="background:${color}"></i><span>${esc(label)}</span></div><div class="ctl"><input type="range" id="s_${id}" min="0" max="50" step="0.1" aria-label="${esc(label)}"${locked?' disabled':''}><label class="numbox${locked?' lock':''}"><input id="n_${id}" inputmode="decimal" aria-label="${esc(label)} vote share"${locked?' readonly tabindex="-1"':''}>%</label></div></div>`;};
-  const items=S.bd?[...CORE6.filter(k=>k!=='NFP').map(k=>({id:k,g:IDX[k],b:nat2024[k]})),...[0,1,2,3].map(q=>({id:'sub'+q,g:6+q,b:nat2024.NFP*DATA.nfpSubpartyBaselineShare[SUBS[q]]}))].sort((x,y)=>y.b-x.b):ORD6.map(k=>({id:k,g:IDX[k]}));
+  const items=S.bd?[...CORE6.filter(k=>k!=='NFP').map(k=>({id:k,g:IDX[k],b:nat2024[k]})),...[0,1,2,3].map(q=>({id:'sub'+q,g:6+q,b:nat2024.NFP*DATA.nfpSubpartyBaselineShare[SUBS[q]]})),...NEWITEMS()].sort((x,y)=>y.b-x.b):[...ORD6.map(k=>({id:k,g:IDX[k]})),...NEWITEMS()];
   items.forEach(it=>add(it.id,`${G[it.g].n} (${G[it.g].a})`,G[it.g].c,false,false));
   add('Other','Other parties (OTH)',COL.Independent,false,true);
   el.innerHTML=h;
@@ -572,7 +605,8 @@ function buildSliders(){
   });
   updateInputs();
 }
-function coreSum(){return CORE6.reduce((a,k)=>a+S.T[k],0);}
+function coreSum(){return CORE6.concat(NEWK).reduce((a,k)=>a+S.T[k],0);}
+const NEWITEMS=()=>NEWK.map((k,i)=>({id:k,g:NCORE+NEWG[i],b:0}));
 function setVal(id,v){
   if(id.startsWith('sub')){
     const q=+id.slice(3),nfp=S.T.NFP,cur=S.w.map(x=>x*nfp);
@@ -607,7 +641,8 @@ function hemiLayout(N,rowsN,r0){
   return{pts,dot:0.43*(1-r0)*R/(rowsN-1)*1.0};
 }
 const HEMI=hemiLayout(NSEATS,14,0.34);
-const GORDER=[5,6,9,8,7,3,2,1,0,4,...Array.from({length:NOG},(_,i)=>10+i)];
+const NGI=k=>NCORE+NEWG[NEWK.indexOf(k)];
+const GORDER=[5,6,9,8,7,3,2,NGI('HOR'),1,NGI('NE'),0,4,...Array.from({length:NOG},(_,i)=>10+i).filter(g=>!NEWK.some(k=>NGI(k)===g))];
 function renderHemi(counts){
   const order=GORDER.filter(g=>counts[g]>0);let seq=[];order.forEach(g=>{for(let i=0;i<counts[g];i++)seq.push(g);});
   let h=`<svg class="hemi" viewBox="0 0 620 320" role="img" aria-label="Hemicycle of projected seats">`;
@@ -690,14 +725,16 @@ let LAST=null,seatRes={};
 function seatShare(s,g){let v=0;for(const t of s.t1)if(t.g===g)v+=t.votes;return 100*v/s.e;}
 function leaderOf(s){let b=s.t1[0];for(const t of s.t1)if(t.votes>b.votes)b=t;return b.g;}
 function renderMapControls(r){
+  if(VIEW==='P'){renderProbControls();return;}
   const gs=GORDER.filter(g=>r.counts[g]>0||r.nat[g]>=1).filter(g=>S.bd?g!==3:!(g>=6&&g<=9)).sort((a,b)=>r.counts[b]-r.counts[a]||r.nat[b]-r.nat[a]);
   if(MAPMODE!=='leader'&&MAPMODE!=='winner'&&!gs.includes(+MAPMODE))MAPMODE='winner';
   let h=`<button class="btn${MAPMODE==='winner'?' on':''}" data-m="winner">Seat winner</button><button class="btn${MAPMODE==='leader'?' on':''}" data-m="leader">First round leads</button>`;
   gs.forEach(g=>{h+=`<button class="btn${MAPMODE==g?' on':''}" data-m="${g}">${dotb(g)}${esc(G[g].a)}</button>`;});
   $('mapbtns').innerHTML=h;
 }
-$('mapbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MAPMODE=b.dataset.m;renderMapControls(LAST);paintMap(LAST);});
+$('mapbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(VIEW==='P'){PMODE=b.dataset.m;renderProbControls();paintProb();return;}MAPMODE=b.dataset.m;renderMapControls(LAST);paintMap(LAST);});
 function paintMap(r){
+  if(VIEW==='P'){paintProb();return;}
   const mode=MAPMODE;let legend='';
   if(mode==='leader'||mode==='winner'){
     const cnt={};
@@ -720,14 +757,15 @@ const DEPT_EN={'Français établis hors de France':'French citizens abroad','Cor
 function ord(n){const m=n%100;if(m>=11&&m<=13)return n+'th';return n+({1:'st',2:'nd',3:'rd'}[n%10]||'th');}
 const ABROAD=['Canada and the US','Latin America and the Caribbean','British Isles, Nordics and Baltics','Benelux','Iberia, Andorra and Monaco','Switzerland and Liechtenstein','Germany, Austria and Eastern Europe','Southern Europe, Israel and Palestine','The Maghreb','Africa and the Middle East','Russia, Ukraine, Oceania and Asia'];
 function seatTitle(s){const d=DEPT_EN[s.d]||s.d,m=/^(\d+)/.exec(s.c);return m?`${d}, ${ord(+m[1])} constituency`:d;}
-function rowHTML(g,name,pct,bold){return `<div class="tr${bold?' w':''}"><i class="dot" style="background:${G[g].c}"></i><span class="nm">${esc(G[g].a)}</span><span class="pc">${f1(pct)}%</span></div>`;}
+function rowHTML(g,name,pct,bold,q){return `<div class="tr${bold||q?' w':''}"><i class="dot" style="background:${G[g].c}"></i><span class="nm">${esc(G[g].a)}</span><span class="pc">${f1(pct)}%</span></div>`;}
 function showTip(k,ev){
+  if(VIEW==='P'){showProbTip(k,ev);return;}
   const s=seatRes[k],tip=$('tip');if(!s){tip.style.display='none';return;}
   const isWin=(t)=>t.g===s.winner&&t.name===s.winnerName;
   const ab=s.k.startsWith('ZZ-')?ABROAD[+s.k.slice(3)-1]:'';
   let h=`<div class="tt"><span>${esc(ab?ord(+s.k.slice(3))+' constituency abroad':seatTitle(s))}</span></div>`+(ab?`<div class="sub2">${esc(ab)}</div>`:'');
   const r1=s.t1.slice().sort((a,b)=>b.votes-a.votes).filter((t,i)=>100*t.votes/s.e>=1||isWin(t)||(s.t2&&s.t2.some(x=>x.g===t.g&&x.name===t.name)));
-  h+=`<div class="rds"><div><div class="rl">Round 1</div>`+r1.map(t=>rowHTML(t.g,t.name,100*t.votes/s.e,s.mode==='r1'&&isWin(t))).join('')+`</div>`;
+  h+=`<div class="rds"><div><div class="rl">Round 1</div>`+r1.map(t=>rowHTML(t.g,t.name,100*t.votes/s.e,s.mode==='r1'&&isWin(t),!!(s.t2&&s.t2.some(x=>x.g===t.g&&x.name===t.name)))).join('')+`</div>`;
   if(s.t2){const tot=s.t2.reduce((a,t)=>a+t.votes,0)||1;
     h+=`<div><div class="rl">Round 2</div>`+s.t2.slice().sort((a,b)=>b.votes-a.votes).map(t=>rowHTML(t.g,t.name,100*t.votes/tot,isWin(t))).join('')+`</div>`;}
   h+=`</div>`;
@@ -738,6 +776,47 @@ function showTip(k,ev){
   if(y+th>wr.height)y=Math.max(0,wr.height-th);
   tip.style.left=x+'px';tip.style.top=y+'px';
 }
+// ---- probability map (shares the projected-results map card, zoom and boundaries)
+const SEATBYK={};SEATS.forEach((s,si)=>{s.si=si;SEATBYK[s.k]=s;});
+let VIEW='R',PMODE='likely';
+function pfmt(c,n){if(c>=n)return'>99.9%';const p=100*c/n;if(p<0.05)return'<0.1%';return Math.min(99.9,Math.round(p*10)/10).toFixed(1)+'%';}
+function pData(){const n=MC.n,c=MC.mapCnt;if(!c||!n)return null;
+  const ex=new Float64Array(NG),lead={};
+  SEATS.forEach(s=>{let b=-1,bv=0;for(let g=0;g<NG;g++){const v=c[s.si*NG+g];if(v){ex[g]+=v;if(v>bv){bv=v;b=g;}}}if(b>=0)lead[s.k]={g:b,c:bv};});
+  const gs=[];for(let g=0;g<NG;g++)if(ex[g]>0&&MC.mapAny[g]/n>=0.005)gs.push(g);
+  gs.sort((a,b)=>ex[b]-ex[a]||a-b);return{n,c,gs,lead};}
+function renderProbControls(){const d=pData();
+  if(!d){$('mapbtns').innerHTML='';$('maplegend').innerHTML='<span>Running the model…</span>';return;}
+  if(PMODE!=='likely'&&!d.gs.includes(+PMODE))PMODE='likely';
+  $('mapbtns').innerHTML=`<button class="btn${PMODE==='likely'?' on':''}" data-m="likely">Most likely</button>`+d.gs.map(g=>`<button class="btn${PMODE==g?' on':''}" data-m="${g}">${dotb(g)}${esc(G[g].a)}</button>`).join('');}
+function paintProb(){const d=pData();Object.keys(seatEl).forEach(k=>seatEl[k].style.fill='');
+  if(!d){$('maplegend').innerHTML='<span>Running the model…</span>';return;}
+  const mix=(c,p)=>`color-mix(in srgb, ${c} ${p.toFixed(0)}%, var(--land))`;let lg;
+  if(PMODE==='likely'){const seen=new Set();
+    Object.keys(d.lead).forEach(k=>{const l=d.lead[k],p=l.c/d.n;seen.add(l.g);if(seatEl[k])seatEl[k].style.fill=mix(G[l.g].c,p<=1/3?22:22+78*(p-1/3)/(2/3));});
+    const ac=[...seen].sort((a,b)=>GORDER.indexOf(a)-GORDER.indexOf(b)).map(g=>`<span><i style="background:${G[g].c}"></i>${esc(G[g].a)}</span>`).join('');
+    lg=`<div class="pleg"><div>${ac}</div><div class="pbar"><span>Closer contest</span><i class="pg" style="background:linear-gradient(to right,color-mix(in srgb,var(--fg) 22%,var(--land)),var(--fg))"></i><span>Near-certain</span></div></div>`;
+  }else{const g=+PMODE;
+    SEATS.forEach(s=>{if(seatEl[s.k])seatEl[s.k].style.fill=mix(G[g].c,8+92*d.c[s.si*NG+g]/d.n);});
+    lg=`<div class="pleg"><i class="pg" style="width:190px;background:linear-gradient(to right,color-mix(in srgb,${G[g].c} 8%,var(--land)),${G[g].c});height:8px;border-radius:4px"></i><div class="p3"><span>0%</span><span>50%</span><span>100%</span></div></div>`;}
+  $('maplegend').innerHTML=lg;}
+function showProbTip(k,ev){const d=pData(),tip=$('tip'),s=SEATBYK[k];if(!d||!s){tip.style.display='none';return;}
+  const rows=[];let oth=0;for(let g=0;g<NG;g++){const v=d.c[s.si*NG+g];if(!v)continue;if(v/d.n<0.01)oth++;else rows.push([g,v]);}
+  rows.sort((a,b)=>b[1]-a[1]);
+  const ab=k.startsWith('ZZ-')?ABROAD[+k.slice(3)-1]:'';
+  tip.innerHTML=`<div class="tt"><span>${esc(ab?ord(+k.slice(3))+' constituency abroad':seatTitle(s))}</span></div>`+rows.map(([g,v],i)=>`<div class="tr${i?'':' w'}"><i class="dot" style="background:${G[g].c}"></i><span class="nm">${esc(G[g].a)}</span><span class="pc">${pfmt(v,d.n)}</span></div>`).join('')+(oth?`<div class="tr" style="color:var(--muted)">${oth} other${oth>1?'s':''} &lt;1%</div>`:'');
+  tip.style.display='block';
+  const wr=$('mapwrap').getBoundingClientRect();let x=ev.clientX-wr.left+12,y=ev.clientY-wr.top+12;const tw=tip.offsetWidth,th=tip.offsetHeight;
+  if(x+tw>wr.width)x=Math.max(0,ev.clientX-wr.left-tw-12);if(x<0)x=0;if(y+th>wr.height)y=Math.max(0,wr.height-th);
+  tip.style.left=x+'px';tip.style.top=y+'px';}
+function setView(v){VIEW=v;unpin();
+  $('viewR').hidden=v!=='R';$('viewP').hidden=v!=='P';   // reveal first, then move the card, then redraw
+  ['R','P'].forEach(t=>{const b=$('tab'+t);b.setAttribute('aria-selected',t===v);b.tabIndex=t===v?0:-1;});
+  const mc=$('mapcard');if(v==='P')$('probsec').after(mc);else $('viewR').append(mc);
+  mc.classList.toggle('prob',v==='P');$('maph').textContent=v==='P'?'Constituency winner probabilities':'Projected results map';
+  if(v==='P'){renderProbControls();paintProb();if(MC.res)drawHist();}else{renderMapControls(LAST);paintMap(LAST);}}
+['R','P'].forEach(v=>$('tab'+v).addEventListener('click',()=>setView(v)));
+$('tabR').parentNode.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const v=VIEW==='R'?'P':'R';setView(v);$('tab'+v).focus();}});
 // ---- main update
 let rafId=0;
 function update(){if(rafId)return;rafId=requestAnimationFrame(()=>{rafId=0;render();});}
@@ -748,6 +827,7 @@ function render(){
   mcSchedule();
 }
 // ================= Monte Carlo =================
+const SEAT_MAP_MULT=2;  // map-only multiplier on the seat-level error (see probability map)
 const MC={runs:1000,err:10,seatErr:3,res:null,n:0,timer:0,gen:0,sel:new Set(),hist:null,groups:[]};
 const SEED=0x5EED1234;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -755,29 +835,30 @@ function mkZ(rng){let sp=null;return()=>{if(sp!==null){const s=sp;sp=null;return
 const MGALL=[0,1,2,3,4,5,6,7,8,9,...Array.from({length:NOG},(_,i)=>10+i)];
 let MG=MGALL;
 function fold(c,out,off){for(let g=0;g<NG;g++)out[off+g]=c[g];}  // seats go to NFP (unsplit) or to its component parties (split), never both
-function mcOne(i,base,sigma,seatErr){
+function mcOne(i,base,sigma,seatErr,onSeat){
   const rng=mulberry32(i+SEED),z=mkZ(rng),T={};
   if(sigma>0){let s=0;KEY7.forEach(k=>{T[k]=base.T[k]*Math.exp(sigma*z());s+=T[k];});KEY7.forEach(k=>T[k]*=100/s);}else KEY7.forEach(k=>T[k]=base.T[k]);
   const sub=sigma>0?base.sub.map(x=>x*Math.exp(0.75*sigma*z())):base.sub.slice();
-  return project({T,breakdown:base.breakdown,sub,front:base.front,noise:seatErr>0?{err:seatErr,z}:null},false).counts;
+  return project({T,breakdown:base.breakdown,sub,front:base.front,noise:seatErr>0?{err:seatErr,z}:null,onSeat},false).counts;
 }
 function mcSchedule(){
-  clearTimeout(MC.timer);MC.gen++;$('mcres').classList.add('stale');
+  clearTimeout(MC.timer);MC.gen++;$('mcres').classList.add('stale');$('mapcard').classList.add('busy');
   MC.timer=setTimeout(mcStart,500);
 }
 function mcStart(){
   const my=++MC.gen,base=params(),runs=MC.runs,sigma=MC.err/100,se=MC.seatErr;
   MC.bd=base.breakdown;
   const res=new Int16Array(runs*NG);let i=0;
+  const cnt=new Uint16Array(NS*NG),any=new Int32Array(NG),ra=new Uint8Array(NG),cb=(si,g)=>{cnt[si*NG+g]++;ra[g]=1;},flush=()=>{for(let g=0;g<NG;g++)if(ra[g]){any[g]++;ra[g]=0;}};
   const prog=$('mcprog'),bar=prog.firstElementChild;
-  if(sigma===0&&se===0){const c=project(base,false).counts;fold(c,res,0);for(let j=1;j<runs;j++)res.copyWithin(j*NG,0,NG);MC.res=res;MC.n=runs;mcRender();return;}
+  if(sigma===0&&se===0){const c=project({...base,onSeat:(si,g)=>{cnt[si*NG+g]=runs;any[g]=runs;}},false).counts;fold(c,res,0);for(let j=1;j<runs;j++)res.copyWithin(j*NG,0,NG);MC.res=res;MC.n=runs;MC.mapCnt=cnt;MC.mapAny=any;mcRender();return;}
   prog.hidden=false;bar.style.width='0%';
   const step=()=>{
     if(my!==MC.gen)return;
     const t0=performance.now();
-    while(i<runs&&performance.now()-t0<25){fold(mcOne(i,base,sigma,se),res,i*NG);i++;}
+    while(i<runs&&performance.now()-t0<25){fold(mcOne(i,base,sigma,se,se===0?cb:null),res,i*NG);if(se>0)mcOne(i,base,sigma,se*SEAT_MAP_MULT,cb);flush();i++;}
     bar.style.width=(100*i/runs)+'%';
-    if(i<runs)setTimeout(step,0);else{prog.hidden=true;MC.res=res;MC.n=runs;mcRender();}
+    if(i<runs)setTimeout(step,0);else{prog.hidden=true;MC.res=res;MC.n=runs;MC.mapCnt=cnt;MC.mapAny=any;mcRender();}
   };
   setTimeout(step,0);
 }
@@ -787,7 +868,7 @@ function fmtP(x,d){return x>0&&x<1?'<1':x.toFixed(d||0);}
 function mcRender(){
   const n=MC.n,res=MC.res;if(!res)return;
   MG=MGALL.filter(g=>MC.bd?g!==3:!(g>=6&&g<=9));
-  $('mcres').classList.remove('stale');
+  $('mcres').classList.remove('stale');$('mapcard').classList.remove('busy');
   // stats per group
   const st={};
   MG.forEach(g=>{const a=colVals(g);let pos=0;for(let i=0;i<n;i++)if(a[i]>0)pos++;if(pos/n<0.05)return;const s=a.slice().sort();st[g]={a,p5:pct(s,.05),p50:pct(s,.5),p95:pct(s,.95),lo:s[0],hi:s[n-1]};});
@@ -811,6 +892,7 @@ function mcRender(){
   if(MC.hist===null||!st[MC.hist])MC.hist=MC.groups[0];
   $('hchips').innerHTML=MC.groups.map(g=>`<button class="btn${MC.hist===g?' on':''}" data-g="${g}">${dotb(g)}${esc(G[g].a)}</button>`).join('');
   drawHist();
+  if(VIEW==='P'){renderProbControls();paintProb();}
 }
 function mcCoal(){
   const n=MC.n,sum=new Int16Array(n);let ok=0;
