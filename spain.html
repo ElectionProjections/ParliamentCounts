@@ -99,11 +99,12 @@
   --bg:#f3f4f6;--card:#fff;--text:#1a1d21;--muted:#667085;--line:#e3e6ea;--track:#d3d8df;
   --pos:#1b7f3b;--neg:#c62828;--chip:#f3f4f6;--chip-on:#1a1d21;--chip-on-text:#fff;
   --land:#c5cad3;--mapbase:#e6e8ec;--shadow:0 4px 14px rgba(0,0,0,.18);--hover:rgba(0,0,0,.04);
+  --mode-tint:#e5e8ed;--mode-line:#d2d7de;
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#121417;--card:#1c2025;--text:#e9ecf0;--muted:#98a1ad;--line:#2f353d;--track:#5d6672;
   --pos:#4cc36a;--neg:#ff7a7a;--chip:#272c33;--chip-on:#e9ecf0;--chip-on-text:#14171a;
-  --land:#59616d;--mapbase:#2c3139;--shadow:0 4px 16px rgba(0,0,0,.55);--hover:rgba(255,255,255,.05);}
+  --land:#59616d;--mapbase:#2c3139;--shadow:0 4px 16px rgba(0,0,0,.55);--hover:rgba(255,255,255,.05);--mode-tint:#0a0c0f;--mode-line:#2c3239;}
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -257,6 +258,18 @@ table.res td.seats{font-weight:700}
 .hist rect{transition:opacity .08s}
 .empty{color:var(--muted);text-align:center;padding:14px 0;font-size:13px}
 .sources{font-size:11.5px;color:var(--muted);text-align:center;margin:16px 4px 0;line-height:1.5}
+/* mode toggle */
+.modebox{background:var(--mode-tint);border:1px solid var(--mode-line);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:14px;margin-bottom:14px}
+.modebox>.card,.mview>.card{margin-bottom:0}
+.modetoggle{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px 8px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.modetoggle .cap{text-align:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.modetabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.modetab{height:46px;min-width:0;padding:0 4px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:1rem;font-weight:600;line-height:1.15;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.modetab:hover{background:var(--hover)}
+.modetab[aria-selected="true"]{background:var(--chip-on);color:var(--chip-on-text)}
+.modetab:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.mview{display:flex;flex-direction:column;gap:14px;min-width:0}
+.mview[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -273,7 +286,7 @@ table.res td.seats{font-weight:700}
 <details class="card sys">
   <summary>How the electoral system works</summary>
   <div class="tiles t5">
-    <div><div class="lbl">Last election</div><div class="v">23 Jul 2023</div></div>
+    <div><div class="lbl">Last election</div><div class="v">29 Nov 2026</div></div>
     <div><div class="lbl">Seats</div><div class="v">350 multi-member</div></div>
     <div><div class="lbl">System</div><div class="v">Party-list PR</div></div>
     <div><div class="lbl">Term</div><div class="v">4 years</div></div>
@@ -282,12 +295,19 @@ table.res td.seats{font-weight:700}
   <div class="tiles t3">
     <div><div class="lbl">Allocation</div><div class="v">D'Hondt, closed lists</div></div>
     <div><div class="lbl">Threshold</div><div class="v">3% per constituency</div></div>
-    <div><div class="lbl">Constituencies</div><div class="v">52, 1–37 seats</div></div>
+    <div><div class="lbl">Constituencies</div><div class="v">52, 1–38 seats</div></div>
   </div>
 </details>
 
 <section class="card" id="inputs"><h2>Input vote share</h2><div id="rows"></div><div class="center"><button class="btn" id="reset" type="button">Reset</button></div></section>
 
+<div class="modebox" id="modebox">
+<div class="modetoggle"><div class="cap">Select model</div>
+<div class="modetabs" role="tablist" aria-label="Select model">
+<button type="button" class="modetab" role="tab" id="tab-proj" aria-selected="true" aria-controls="view-proj" tabindex="0">Projected results</button>
+<button type="button" class="modetab" role="tab" id="tab-prob" aria-selected="false" aria-controls="view-prob" tabindex="-1">Probability model</button>
+</div></div>
+<div class="mview" id="view-proj" role="tabpanel" aria-labelledby="tab-proj">
 <section class="card"><h2>Projected results</h2><div class="hemi" id="hemi"></div><div class="legend" id="hlegend"></div><table class="res" id="res"></table></section>
 
 <section class="card"><h2>Coalition builder</h2><div class="chips" id="cchips"></div><div class="cbar" id="cbar"></div><div class="cstat" id="cstat"></div></section>
@@ -454,7 +474,8 @@ table.res td.seats{font-weight:700}
 </svg></div>
   <div class="legend" id="mlegend"></div><div class="cbarm" id="mcbar"></div>
 </section>
-
+</div>
+<div class="mview" id="view-prob" role="tabpanel" aria-labelledby="tab-prob" hidden>
 <section class="card" id="mc"><h2>Probability model</h2>
   <h3>Settings</h3>
   <div class="prog" id="prog"><i></i></div>
@@ -470,50 +491,44 @@ table.res td.seats{font-weight:700}
   <hr class="sep"><h3>Seat distribution</h3><div class="chips" id="hchips"></div><div class="htip" id="htip"></div><svg class="hist" id="hist" viewBox="0 0 640 210" preserveAspectRatio="xMidYMid meet"></svg>
   </div>
 </section>
+</div>
+</div>
 
-<p class="sources">Sources: constituency results, 23 July 2023 – Wikipedia, “Results breakdown of the 2023 Spanish general election (Congress)” and “Santa Cruz de Tenerife (Congress of Deputies constituency)”, after the Ministry of the Interior; Andalusian and national valid votes, 2023 – Ministry of the Interior, via Público and infoelecciones; population – INE Continuous Population Statistics, 6 Aug 2026; joint-list and coalition reports – RTVC, Diario de Avisos, Democrata, Diari de Tarragona, Artículo 14; coalition membership – El Salto, Diari de Tarragona and WSWS reports, Oct–Nov 2026; Freedom House, Freedom in the World 2026; electoral rules – Spanish Constitution and LOREG as summarised on Wikipedia; world map – Natural Earth via world-atlas; flag – flag-icons.</p>
+<p class="sources">Sources: results, 29 November 2026 – Ministry of the Interior, via votomunicipal.es; overseas (CERA) vote – El Liberal, 17 December 2026; population – INE Continuous Population Statistics, 6 Aug 2026; Freedom House, Freedom in the World 2026; electoral rules – Spanish Constitution and LOREG as summarised on Wikipedia; world map – Natural Earth via world-atlas; flag – flag-icons.</p>
 </main>
 
 <script>
 /* ===================== DATA ===================== */
 const SEATS=350, MAJ=176, THRESH=3, SEED=0x5eed1234;
-const CONST=[{"n":"A Coruña","s":8,"v":{"PP":43.1,"PSOE":28.2,"Vox":5.1,"Sumar":12.2,"BNG":10}},{"n":"Álava","s":4,"v":{"PP":17.9,"PSOE":27.7,"Vox":3.9,"Sumar":12.7,"EHBildu":19.5,"PNV":16.6}},{"n":"Albacete","s":4,"v":{"PP":39.9,"PSOE":34.5,"Vox":16.6,"Sumar":7.2}},{"n":"Alicante","s":12,"v":{"PP":36.7,"PSOE":32,"Vox":16.3,"Sumar":12.9}},{"n":"Almería","s":6,"v":{"PP":41,"PSOE":29,"Vox":21.4,"Sumar":6.6}},{"n":"Asturias","s":7,"v":{"PP":35.6,"PSOE":34.3,"Vox":12.5,"Sumar":14.8}},{"n":"Ávila","s":3,"v":{"PP":43.3,"PSOE":27.4,"Vox":15.4,"Sumar":5.1}},{"n":"Badajoz","s":5,"v":{"PP":37.8,"PSOE":39.2,"Vox":13.7,"Sumar":6.8}},{"n":"Balearic Islands","s":8,"v":{"PP":35.6,"PSOE":30.2,"Vox":15.2,"Sumar":16.6}},{"n":"Barcelona","s":32,"v":{"PP":13.8,"PSOE":35.7,"Vox":7.6,"Sumar":15.2,"ERC":12.3,"Junts":9.7,"CUP":2.5}},{"n":"Biscay","s":8,"v":{"PP":11.5,"PSOE":25.8,"Vox":2.6,"Sumar":10.9,"EHBildu":20.7,"PNV":27}},{"n":"Burgos","s":4,"v":{"PP":40.6,"PSOE":34.4,"Vox":12.8,"Sumar":8.6}},{"n":"Cáceres","s":4,"v":{"PP":38.1,"PSOE":38.9,"Vox":13.6,"Sumar":6.9}},{"n":"Cádiz","s":9,"v":{"PP":34.8,"PSOE":33.2,"Vox":15.2,"Sumar":12.9,"AA":1.4}},{"n":"Cantabria","s":5,"v":{"PP":42.1,"PSOE":33.3,"Vox":14.1,"Sumar":8.5}},{"n":"Castellón","s":5,"v":{"PP":35.2,"PSOE":32.6,"Vox":15.9,"Sumar":14.3}},{"n":"Ceuta","s":1,"v":{"PP":38.8,"PSOE":34,"Vox":23.3,"Sumar":2.5}},{"n":"Ciudad Real","s":5,"v":{"PP":40.5,"PSOE":35.4,"Vox":16.3,"Sumar":6.2}},{"n":"Córdoba","s":6,"v":{"PP":37.9,"PSOE":32.1,"Vox":13.9,"Sumar":13.7}},{"n":"Cuenca","s":3,"v":{"PP":39.8,"PSOE":37.4,"Vox":15.6,"Sumar":5.6}},{"n":"Gipuzkoa","s":6,"v":{"PP":8.7,"PSOE":23.3,"Vox":2.1,"Sumar":10.6,"EHBildu":31.2,"PNV":22.6}},{"n":"Girona","s":6,"v":{"PP":9.7,"PSOE":28.9,"Vox":7,"Sumar":10.9,"ERC":14.7,"Junts":19.6,"CUP":5.6}},{"n":"Granada","s":7,"v":{"PP":37,"PSOE":33,"Vox":16.1,"Sumar":11.6}},{"n":"Guadalajara","s":3,"v":{"PP":36.3,"PSOE":33,"Vox":19.3,"Sumar":9.2}},{"n":"Huelva","s":5,"v":{"PP":36.4,"PSOE":36,"Vox":14.6,"Sumar":10.4}},{"n":"Huesca","s":3,"v":{"PP":38.2,"PSOE":33.6,"Vox":12.6,"Sumar":11.5}},{"n":"Jaén","s":5,"v":{"PP":37.3,"PSOE":36.3,"Vox":14.8,"Sumar":8}},{"n":"La Rioja","s":4,"v":{"PP":45.6,"PSOE":35.7,"Vox":9.8,"Sumar":6.6}},{"n":"Las Palmas","s":8,"v":{"PP":25.9,"PSOE":33.2,"Vox":14.6,"Sumar":10.3,"CCa":6.3}},{"n":"León","s":4,"v":{"PP":36.9,"PSOE":33.6,"Vox":12.9,"Sumar":6.7}},{"n":"Lleida","s":4,"v":{"PP":12.8,"PSOE":29.5,"Vox":6.8,"Sumar":7.9,"ERC":18.6,"Junts":18,"CUP":2.9}},{"n":"Lugo","s":4,"v":{"PP":50.2,"PSOE":30.3,"Vox":4.4,"Sumar":5.2,"BNG":8.7}},{"n":"Madrid","s":37,"v":{"PP":40.5,"PSOE":27.8,"Vox":14,"Sumar":15.5}},{"n":"Málaga","s":11,"v":{"PP":38.3,"PSOE":30.3,"Vox":16.5,"Sumar":12.3}},{"n":"Melilla","s":1,"v":{"PP":49.2,"PSOE":25.4,"Vox":15.9,"Sumar":3}},{"n":"Murcia","s":10,"v":{"PP":41.2,"PSOE":25.3,"Vox":21.8,"Sumar":9.6}},{"n":"Navarre","s":5,"v":{"PP":16.71,"PSOE":27.37,"Vox":5.7,"Sumar":12.85,"EHBildu":17.25,"UPN":15.27}},{"n":"Ourense","s":4,"v":{"PP":50,"PSOE":30.1,"Vox":4.9,"Sumar":5.5,"BNG":8.2}},{"n":"Palencia","s":3,"v":{"PP":42,"PSOE":34.7,"Vox":12.9,"Sumar":6.1}},{"n":"Pontevedra","s":7,"v":{"PP":39.6,"PSOE":31.4,"Vox":4.7,"Sumar":13.2,"BNG":9.4}},{"n":"Salamanca","s":4,"v":{"PP":47,"PSOE":30.4,"Vox":14.7,"Sumar":5.5}},{"n":"Santa Cruz de Tenerife","s":7,"v":{"PP":35.35,"PSOE":33.49,"Sumar":10.85,"CCa":16.75}},{"n":"Segovia","s":3,"v":{"PP":45,"PSOE":30.6,"Vox":14.1,"Sumar":8.1}},{"n":"Seville","s":12,"v":{"PP":33.4,"PSOE":36.6,"Vox":13.3,"Sumar":14}},{"n":"Soria","s":2,"v":{"PP":37.2,"PSOE":29.5,"Vox":9.8,"Sumar":3.4}},{"n":"Tarragona","s":6,"v":{"PP":13.9,"PSOE":32.9,"Vox":10.3,"Sumar":11.3,"ERC":15.1,"Junts":11.1,"CUP":2.3}},{"n":"Teruel","s":3,"v":{"PP":35,"PSOE":29.3,"Vox":13.1,"Sumar":5.4}},{"n":"Toledo","s":6,"v":{"PP":37.8,"PSOE":32.6,"Vox":19.6,"Sumar":8.2}},{"n":"Valencia","s":16,"v":{"PP":33.6,"PSOE":32.1,"Vox":15.2,"Sumar":16.9}},{"n":"Valladolid","s":5,"v":{"PP":40.8,"PSOE":32.8,"Vox":15.2,"Sumar":8.9}},{"n":"Zamora","s":3,"v":{"PP":44.8,"PSOE":32.5,"Vox":13.2,"Sumar":5.6}},{"n":"Zaragoza","s":7,"v":{"PP":36,"PSOE":30.8,"Vox":15.3,"Sumar":13.5}}];
-const COL={"PP":"#2a7fd4","PSOE":"#e0242f","Vox":"#6abf2b","Sumar":"#e6007e","ERC":"#ff9f1c","Junts":"#14c4b2","EHBildu":"#c7d41a","PNV":"#0b7a3f","BNG":"#8ec9ee","CCa":"#a67c00","CUP":"#ffe100","UPN":"#14306e","Podemos":"#7b3fa0","SALF":"#5a6573","Other":"#9aa0a8","SoriaYa":"#1818dc","UPL":"#dc18dc","NCa":"#d17461","XAv":"#47eb99","CxM":"#962c4f","GBai":"#185adc","JMM":"#d161ac","ZSi":"#84962c","TE":"#18dc18","AA":"#6113ae","BEx":"#ae4713","PACMA":"#ae1395","D21":"#a1ef06"};
-// national slider parties, ordered by 2023 strength; national:true = contests every constituency
+const CONST=[{"n":"A Coruña","s":8,"v":{"PP":41.5,"PSOE":27.56,"Vox":8.28,"Sumar":1.72,"SALF":0.77,"BNG":18.32,"Podemos":0.22}},{"n":"Álava","s":4,"v":{"PP":19.99,"PSOE":29.49,"Vox":5.23,"Sumar":2.49,"EHBildu":26.49,"SALF":0.72,"PNV":13.08,"Podemos":0.33}},{"n":"Albacete","s":4,"v":{"PP":40.6,"PSOE":32.03,"Vox":20.79,"Sumar":2.41,"SALF":1.36,"Podemos":0.29}},{"n":"Alicante","s":12,"v":{"PP":36.23,"PSOE":27.78,"Vox":20.99,"Sumar":9.93,"SALF":2.26}},{"n":"Almería","s":6,"v":{"PP":38.84,"PSOE":27.74,"Vox":26.0,"Sumar":1.37,"AA":2.1,"SALF":2.08,"Podemos":0.2}},{"n":"Asturias","s":7,"v":{"PP":33.88,"PSOE":32.94,"Vox":17.78,"Sumar":10.87,"SALF":0.93,"Podemos":0.59}},{"n":"Ávila","s":3,"v":{"PP":44.78,"PSOE":29.54,"Vox":20.0,"Sumar":1.86,"SALF":1.17,"Podemos":0.39}},{"n":"Badajoz","s":5,"v":{"PP":38.98,"PSOE":37.7,"Vox":16.79,"Sumar":2.25,"SALF":1.45,"Podemos":0.39}},{"n":"Balearic Islands","s":8,"v":{"PP":34.46,"PSOE":27.59,"Vox":20.23,"Sumar":12.76,"SALF":2.68}},{"n":"Barcelona","s":32,"v":{"PP":17.17,"PSOE":29.77,"Vox":10.23,"Sumar":9.74,"ERC":19.3,"SALF":1.65,"Junts":8.78}},{"n":"Biscay","s":8,"v":{"PP":14.37,"PSOE":28.5,"Vox":3.55,"Sumar":2.68,"EHBildu":28.12,"PNV":20.69,"Podemos":0.37}},{"n":"Burgos","s":4,"v":{"PP":40.09,"PSOE":35.11,"Vox":17.12,"Sumar":2.99,"SALF":1.24,"Podemos":0.42}},{"n":"Cáceres","s":4,"v":{"PP":38.01,"PSOE":38.31,"Vox":17.37,"Sumar":2.11,"SALF":1.25,"Podemos":0.46}},{"n":"Cádiz","s":8,"v":{"PP":31.93,"PSOE":25.85,"Vox":19.77,"Sumar":1.96,"AA":15.41,"SALF":2.79,"Podemos":0.21}},{"n":"Cantabria","s":5,"v":{"PP":43.32,"PSOE":34.7,"Vox":16.59,"Sumar":2.55,"Podemos":0.46}},{"n":"Castellón","s":5,"v":{"PP":33.61,"PSOE":29.79,"Vox":20.31,"Sumar":11.57,"SALF":2.08}},{"n":"Ceuta","s":1,"v":{"PP":44.53,"PSOE":37.77,"Vox":15.16,"SALF":0.65}},{"n":"Ciudad Real","s":5,"v":{"PP":42.55,"PSOE":32.94,"Vox":19.65,"Sumar":2.37,"Podemos":0.32}},{"n":"Córdoba","s":6,"v":{"PP":36.72,"PSOE":27.88,"Vox":17.84,"Sumar":3.45,"AA":9.69,"SALF":2.06,"Podemos":0.23}},{"n":"Cuenca","s":3,"v":{"PP":39.35,"PSOE":35.11,"Vox":19.96,"Sumar":1.83,"SALF":1.11,"Podemos":0.34}},{"n":"Gipuzkoa","s":6,"v":{"PP":11.11,"PSOE":25.34,"Vox":2.7,"Sumar":2.16,"EHBildu":38.37,"PNV":18.11,"Podemos":0.37}},{"n":"Girona","s":6,"v":{"PP":12.48,"PSOE":28.65,"Vox":12.3,"Sumar":4.2,"ERC":20.34,"Junts":17.72}},{"n":"Granada","s":7,"v":{"PP":34.79,"PSOE":29.98,"Vox":20.93,"Sumar":2.33,"AA":7.88,"SALF":1.97,"Podemos":0.28}},{"n":"Guadalajara","s":3,"v":{"PP":35.96,"PSOE":32.26,"Vox":22.7,"Sumar":3.67,"SALF":2.25,"Podemos":0.51}},{"n":"Huelva","s":5,"v":{"PP":33.95,"PSOE":32.15,"Vox":20.37,"Sumar":1.71,"AA":7.2,"SALF":2.5,"Podemos":0.25}},{"n":"Huesca","s":3,"v":{"PP":37.79,"PSOE":34.51,"Vox":16.89,"Sumar":6.09,"SALF":1.29,"Podemos":0.4}},{"n":"Jaén","s":5,"v":{"PP":36.33,"PSOE":34.25,"Vox":20.04,"Sumar":2.01,"AA":3.68,"SALF":1.6,"Podemos":0.29}},{"n":"La Rioja","s":4,"v":{"PP":39.12,"PSOE":36.92,"Vox":17.62,"Sumar":2.27,"SALF":0.97,"Podemos":0.31}},{"n":"Las Palmas","s":8,"v":{"PP":28.07,"PSOE":28.95,"Vox":19.07,"Sumar":7.46,"SALF":2.84,"CCa":10.95}},{"n":"León","s":4,"v":{"PP":39.54,"PSOE":36.6,"Vox":16.95,"Sumar":2.09,"SALF":1.03,"Podemos":0.34}},{"n":"Lleida","s":4,"v":{"PP":17.03,"PSOE":27.57,"Vox":10.21,"Sumar":2.51,"ERC":23.32,"Junts":15.76}},{"n":"Lugo","s":4,"v":{"PP":49.71,"PSOE":29.86,"Vox":5.76,"Sumar":0.76,"SALF":0.62,"BNG":11.68,"Podemos":0.15}},{"n":"Madrid","s":38,"v":{"PP":40.04,"PSOE":25.25,"Vox":16.17,"Sumar":12.31,"SALF":1.47,"Podemos":0.98}},{"n":"Málaga","s":11,"v":{"PP":35.52,"PSOE":23.65,"Vox":21.87,"Sumar":2.86,"AA":10.97,"SALF":2.72,"Podemos":0.24}},{"n":"Melilla","s":1,"v":{"PP":38.22,"PSOE":50.1,"Vox":9.2,"SALF":1.05}},{"n":"Murcia","s":10,"v":{"PP":40.27,"PSOE":26.47,"Vox":24.87,"Sumar":3.71,"SALF":2.15,"Podemos":0.37}},{"n":"Navarre","s":5,"v":{"PSOE":31.74,"Vox":8.12,"Sumar":3.47,"EHBildu":21.49,"SALF":0.75,"UPN":29.94,"Podemos":0.36}},{"n":"Ourense","s":4,"v":{"PP":50.22,"PSOE":29.22,"Vox":6.17,"Sumar":0.69,"SALF":0.62,"BNG":11.3,"Podemos":0.13}},{"n":"Palencia","s":3,"v":{"PP":42.35,"PSOE":34.47,"Vox":16.88,"Sumar":2.04,"SALF":1.11,"Podemos":0.33}},{"n":"Pontevedra","s":7,"v":{"PP":39.08,"PSOE":31.78,"Vox":7.09,"Sumar":2.14,"SALF":0.97,"BNG":16.94,"Podemos":0.26}},{"n":"Salamanca","s":4,"v":{"PP":46.96,"PSOE":30.21,"Vox":17.4,"Sumar":1.81,"SALF":0.96,"Podemos":0.32}},{"n":"Santa Cruz de Tenerife","s":7,"v":{"PP":29.75,"PSOE":29.88,"Vox":19.42,"Sumar":5.07,"SALF":2.71,"CCa":10.35}},{"n":"Segovia","s":3,"v":{"PP":43.47,"PSOE":31.88,"Vox":17.67,"Sumar":2.78,"SALF":1.15,"Podemos":0.45}},{"n":"Seville","s":12,"v":{"PP":31.9,"PSOE":28.82,"Vox":16.81,"Sumar":3.06,"AA":14.43,"SALF":2.59,"Podemos":0.36}},{"n":"Soria","s":2,"v":{"PP":44.25,"PSOE":32.17,"Vox":11.49,"Sumar":1.41,"SALF":0.66,"Podemos":0.32}},{"n":"Tarragona","s":6,"v":{"PP":15.62,"PSOE":29.67,"Vox":14.7,"Sumar":4.29,"ERC":21.35,"SALF":2.07,"Junts":9.12}},{"n":"Teruel","s":3,"v":{"PP":36.06,"PSOE":32.73,"Vox":18.9,"SALF":1.17,"Podemos":0.5}},{"n":"Toledo","s":6,"v":{"PP":37.56,"PSOE":31.86,"Vox":23.62,"Sumar":2.74,"SALF":1.82,"Podemos":0.39}},{"n":"Valencia","s":16,"v":{"PP":32.94,"PSOE":26.48,"Vox":19.65,"Sumar":15.78,"SALF":2.05}},{"n":"Valladolid","s":5,"v":{"PP":43.52,"PSOE":32.96,"Vox":16.08,"Sumar":2.8,"SALF":1.08,"Podemos":0.4}},{"n":"Zamora","s":3,"v":{"PP":44.25,"PSOE":32.81,"Vox":17.32,"Sumar":1.71,"SALF":1.07,"Podemos":0.31}},{"n":"Zaragoza","s":7,"v":{"PP":36.31,"PSOE":26.92,"Vox":18.9,"Sumar":13.19,"SALF":1.46,"Podemos":0.38}}];
+const COL={"PP":"#2a7fd4","PSOE":"#e0242f","Vox":"#6abf2b","Sumar":"#e6007e","ERC":"#ff9f1c","Junts":"#14c4b2","EHBildu":"#c7d41a","PNV":"#0b7a3f","BNG":"#8ec9ee","CCa":"#a67c00","CUP":"#ffe100","UPN":"#14306e","Podemos":"#7b3fa0","SALF":"#5a6573","Other":"#9aa0a8","SoriaYa":"#1818dc","UPL":"#dc18dc","NCa":"#d17461","XAv":"#47eb99","CxM":"#962c4f","GBai":"#185adc","JMM":"#d161ac","ZSi":"#84962c","TE":"#18dc18","AA":"#6113ae","BEx":"#ae4713","PACMA":"#ae1395","D21":"#a1ef06","Alhora":"#e8a400"};
+// national slider parties, ordered by 2026 strength; national:true = contests every constituency (except where NO_LIST says it did not stand)
 const SL=[
- {key:'PP',label:'PP',name:"People's Party",B:33.06,national:true},
- {key:'PSOE',label:'PSOE',name:"Spanish Socialist Workers' Party",B:31.68,national:true},
- {key:'Vox',label:'Vox',name:'Vox',B:12.38,national:true},
- {key:'Sumar',label:'FA',name:'Broad Front',B:12.33,national:true},
- {key:'ERC',label:'ERC',name:'Republican Left of Catalonia',B:1.90},
- {key:'Junts',label:'Junts',name:'Together for Catalonia',B:1.61},
- {key:'EHBildu',label:'EH Bildu',name:'Basque Country Gather',B:1.33},
- {key:'PNV',label:'PNV',name:'Basque Nationalist Party',B:1.13},
- {key:'BNG',label:'BNG',name:'Galician Nationalist Bloc',B:0.62},
- {key:'CCa',label:'CCa',name:'Canarian Coalition',B:0.47},
- {key:'CUP',label:'CUP',name:'Popular Unity Candidacy',B:0.42},
- {key:'UPN',label:'UPN',name:"Navarrese People's Union",B:0.20},
- {key:'AA',label:'AA',name:'Forward Andalusia',B:0.036,only:['Almería','Cádiz','Córdoba','Granada','Huelva','Jaén','Málaga','Seville'],
-   vshare:4357885/24258228},
- {key:'Podemos',label:'Podemos',name:'We Can',B:0,national:true},
- {key:'SALF',label:'SALF',name:'The Party Is Over',B:0,national:true},
- {key:'D21',label:'D21',name:'Democracia21',B:0,only:['Madrid','Barcelona']}
+ {key:'PP',label:"PP",name:"People's Party",B:32.5,national:true},
+ {key:'PSOE',label:"PSOE",name:"Spanish Socialist Workers' Party",B:28.95,national:true},
+ {key:'Vox',label:"Vox",name:"Vox",B:16.09,national:true},
+ {key:'Sumar',label:"FA",name:"Broad Front incl. Compromís–FV",B:6.74,national:true},
+ {key:'ERC',label:"ERC",name:"Republican Left of Catalonia",B:2.99},
+ {key:'AA',label:"AA",name:"Forward Andalusia",B:1.89,only:['Almería','Cádiz','Córdoba','Granada','Huelva','Jaén','Málaga','Seville'],
+    vshare:5135079/28625160},
+ {key:'EHBildu',label:"EH Bildu",name:"Basque Country Gather",B:1.81},
+ {key:'SALF',label:"SALF",name:"The Party Is Over",B:1.62,national:true},
+ {key:'Junts',label:"Junts",name:"Together for Catalonia",B:1.51},
+ {key:'BNG',label:"BNG",name:"Galician Nationalist Bloc",B:1.02},
+ {key:'PNV',label:"PNV",name:"Basque Nationalist Party",B:0.91},
+ {key:'CCa',label:"CCa",name:"Canarian Coalition",B:0.46},
+ {key:'UPN',label:"UPN–PP",name:"Navarrese People’s Union–PP joint list",B:0.42},
+ {key:'Podemos',label:"Podemos",name:"We Can",B:0.32,national:true}
 ];
-// non-slider minor parties: constituency -> 2023 share (%)
+// non-slider minor parties: constituency -> 2026 share (%)
 const MIN=[
- {key:'SoriaYa',label:'SY',name:'Soria ¡Ya!',shares:{'Soria':19.2}},
- {key:'UPL',label:'UPL',name:'Leonese People’s Union',shares:{'León':8.3}},
- {key:'NCa',label:'NCa',name:'New Canaries',shares:{'Las Palmas':8.0,'Santa Cruz de Tenerife':0.64}},
- {key:'XAv',label:'XAv',name:'Ávila por su Gente',shares:{'Ávila':7.5}},
- {key:'CxM',label:'CxM',name:'Coalition for Melilla',shares:{'Melilla':4.7}},
- {key:'GBai',label:'GBai',name:'Geroa Bai',shares:{'Navarre':2.9}},
- {key:'JMM',label:'JMM',name:'Jaén Merece Más',shares:{'Jaén':2.2}},
- {key:'ZSi',label:'ZSí',name:'Zamora Sí',shares:{'Zamora':1.7}},
- {key:'TE',label:'TE',name:'Teruel Existe',shares:{'Teruel':1.5}},
- {key:'BEx',label:'ExU',name:'Extremadura Unida',shares:{'Cáceres':0.9,'Badajoz':1.0}},
- {key:'PACMA',label:'PACMA',name:'Animalist Party',shares:{},national:true}
+ {key:'SoriaYa',label:"SY",name:"Soria ¡Ya!",shares:{"Soria":7.8}},
+ {key:'TE',label:"TE",name:"Teruel Existe",shares:{"Teruel":8.51}},
+ {key:'GBai',label:"GBai",name:"Geroa Bai",shares:{"Navarre":1.52}},
+ {key:'Alhora',label:"Alhora",name:"Alhora",shares:{"Barcelona":1.26,"Girona":1.73,"Lleida":1.18,"Tarragona":0.79}},
+ {key:'D21',label:"D21",name:"Democracy for the 21st Century",shares:{"Barcelona":0.35,"Madrid":0.99}},
+ {key:'PACMA',label:"PACMA",name:"Animalist Party",shares:{"Albacete":0.42,"Alicante":0.66,"Almería":0.29,"Asturias":0.39,"Biscay":0.33,"Castellón":0.5,"Cuenca":0.3,"Cádiz":0.42,"Córdoba":0.29,"Gipuzkoa":0.33,"Girona":0.84,"Granada":0.31,"Huelva":0.36,"Huesca":0.37,"Jaén":0.33,"La Rioja":0.36,"Las Palmas":0.45,"León":0.29,"Lleida":0.6,"Madrid":0.43,"Málaga":0.51,"Navarre":0.32,"Santa Cruz de Tenerife":0.55,"Segovia":0.29,"Seville":0.4,"Tarragona":0.66,"Teruel":0.24,"Valencia":0.59,"Valladolid":0.37,"Álava":0.32},national:true}
 ];
-CONST.forEach(c=>{MIN.find(m=>m.key==='PACMA').shares[c.n]=0.5;});
 const S=SL.length, NP=S+MIN.length;
 SL.forEach((p,i)=>p.idx=i);MIN.forEach((p,i)=>p.idx=S+i);
 const P=[...SL,...MIN];
@@ -521,17 +536,15 @@ P.forEach(p=>{p.color=COL[p.key];p.full=p.name===p.label?p.name:p.name+' ('+p.la
 const PK={};P.forEach(p=>PK[p.key]=p);
 const OTHER_COLOR=COL.Other;
 const ISO={"ES-C":"A Coruña","ES-VI":"Álava","ES-AB":"Albacete","ES-A":"Alicante","ES-AL":"Almería","ES-O":"Asturias","ES-AV":"Ávila","ES-BA":"Badajoz","ES-PM":"Balearic Islands","ES-B":"Barcelona","ES-BI":"Biscay","ES-BU":"Burgos","ES-CC":"Cáceres","ES-CA":"Cádiz","ES-S":"Cantabria","ES-CS":"Castellón","ES-CE":"Ceuta","ES-CR":"Ciudad Real","ES-CO":"Córdoba","ES-CU":"Cuenca","ES-SS":"Gipuzkoa","ES-GI":"Girona","ES-GR":"Granada","ES-GU":"Guadalajara","ES-H":"Huelva","ES-HU":"Huesca","ES-J":"Jaén","ES-LO":"La Rioja","ES-GC":"Las Palmas","ES-LE":"León","ES-L":"Lleida","ES-LU":"Lugo","ES-M":"Madrid","ES-MA":"Málaga","ES-ML":"Melilla","ES-MU":"Murcia","ES-NA":"Navarre","ES-OR":"Ourense","ES-P":"Palencia","ES-PO":"Pontevedra","ES-SA":"Salamanca","ES-TF":"Santa Cruz de Tenerife","ES-SG":"Segovia","ES-SE":"Seville","ES-SO":"Soria","ES-T":"Tarragona","ES-TE":"Teruel","ES-TO":"Toledo","ES-V":"Valencia","ES-VA":"Valladolid","ES-ZA":"Zamora","ES-Z":"Zaragoza"};
-const HEMI_ORDER=['Podemos','CUP','Sumar','AA','EHBildu','BNG','ERC','PSOE','NCa','GBai','TE','JMM','ZSi','SoriaYa','XAv','UPL','BEx','PNV','Junts','PACMA','CCa','CxM','UPN','D21','PP','Vox','SALF'];
+const HEMI_ORDER=['Podemos','Alhora','Sumar','AA','EHBildu','BNG','ERC','PSOE','GBai','TE','SoriaYa','PNV','Junts','PACMA','CCa','UPN','D21','PP','Vox','SALF'];
 
 /* ===================== ENGINE ===================== */
-// Per-constituency entries. Every national party (and PACMA) contests every constituency (0% baseline if absent);
-// regional parties contest only where the 2023 data has them (Forward Andalusia: all eight Andalusian provinces, per its 2026 lists).
-// 2026 pact: Podemos does not stand its own list in Catalonia (its people join ERC's lists)
-const NO_LIST={Podemos:['Barcelona','Girona','Lleida','Tarragona']};
-// 2026 joint lists (Congress): Compromís–Front Valencià (Valencian provinces), Unidad del Pueblo Canario (Canary Islands), PP–UPN (Navarre)
+// Per-constituency entries. Each national party contests every constituency where it stood in 2026 (0% baseline elsewhere is left out via NO_LIST);
+// regional parties contest only where the 2026 data has them.
+// Lists that did not stand in a constituency in 2026 (generated from the Interior Ministry count)
+const NO_LIST={"Sumar":["Ceuta","Melilla","Teruel"],"Podemos":["Alicante","Balearic Islands","Barcelona","Castellón","Ceuta","Girona","Las Palmas","Lleida","Melilla","Santa Cruz de Tenerife","Tarragona","Valencia"],"SALF":["Biscay","Cantabria","Ciudad Real","Gipuzkoa","Girona","Lleida"]};
+// 2026 joint lists: Compromís–Front Valencià and Unidad del Pueblo Canario are counted inside the Broad Front family (key 'Sumar'); in Navarre PP and UPN ran as one list
 const POOLS=[
- {cons:['Valencia','Alicante','Castellón'],members:['Sumar','Podemos']},
- {cons:['Las Palmas','Santa Cruz de Tenerife'],members:['Sumar','Podemos','NCa']},
  {cons:['Navarre'],members:['PP','UPN']}
 ];
 let POOLS_ON=true;
@@ -575,7 +588,7 @@ function project(T,Oth,noise,detail){
       if(noise&&v>0){v+=noise(e.base);if(v<0)v=0;}
       adj[k]=v;sum+=v;
     }
-    const sc=sum>0?100/sum:0;           // normalise to 100% of valid votes (blank + unnamed lists held at their 2023 level)
+    const sc=sum>0?100/sum:0;           // normalise to 100% of valid votes (blank + unnamed lists held at their 2026 level)
     for(let k=0;k<n;k++)adj[k]*=sc;
     // D'Hondt among lists (single parties or joint lists) at or above 3% of valid votes
     const G=POOLS_ON?c.G:c.G1,ge=[],gv=[],cnt=[];
@@ -597,8 +610,7 @@ function project(T,Oth,noise,detail){
   return {totals,det,tg};
 }
 const otherOf=T=>{let s=0;for(let i=0;i<S;i++)s+=T[i];return Math.max(0,100-s);};
-POOLS_ON=false;const BASE_ACTUAL=project(DEFAULT_T,OB,null,false).totals;POOLS_ON=true;   // 2023 as it was held (for verification)
-const BASE=project(DEFAULT_T,OB,null,false);   // 2023 re-cut under the 2026 joint lists
+const BASE=project(DEFAULT_T,OB,null,false);   // 29 Nov 2026 result (provisional count)
 const BASE_TOTALS=BASE.totals;
 
 /* ===================== UI: INPUTS ===================== */
@@ -851,6 +863,28 @@ $('#runchips').innerHTML=[500,1000,5000].map(n=>`<button class="chip${n===RUNS?'
 $('#runchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;RUNS=+b.dataset.n;document.querySelectorAll('#runchips .chip').forEach(c=>c.classList.toggle('on',c===b));scheduleMC();});
 function sliderFill(el){el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');}
 ['verr','serr'].forEach(id=>{const el=$('#'+id);sliderFill(el);el.addEventListener('input',()=>{sliderFill(el);$('#verrv').textContent=$('#verr').value+'%';$('#serrv').textContent=(+$('#serr').value).toFixed(1)+' pts';scheduleMC();});});
+
+/* ===================== MODE TOGGLE ===================== */
+(function(){
+  const tabs=[$('#tab-proj'),$('#tab-prob')],views=[$('#view-proj'),$('#view-prob')];
+  function setMode(i,focus){
+    tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i?'true':'false');t.tabIndex=k===i?0:-1;});
+    views.forEach((v,k)=>{v.hidden=k!==i;});          // reveal the destination first, then redraw what measures its width
+    hideTip();
+    if(i===0){renderMap();}
+    else if(typeof mcState!=='undefined'&&mcState.res&&mcState.hparty!==null&&mcState.hparty!==undefined){renderHist();}
+    if(focus)tabs[i].focus();
+  }
+  tabs.forEach((t,i)=>{
+    t.addEventListener('click',()=>setMode(i,false));
+    t.addEventListener('keydown',e=>{
+      let j=null;
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft')j=1-i;
+      else if(e.key==='Home')j=0;else if(e.key==='End')j=1;
+      if(j!==null){e.preventDefault();setMode(j,true);}
+    });
+  });
+})();
 
 sync();update();
 </script>
