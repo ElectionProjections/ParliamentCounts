@@ -283,7 +283,7 @@ h3{font-size:14px;font-weight:600;text-align:center;margin:0 0 12px}
   <details class="card sys">
     <summary>How the electoral system works</summary>
     <div class="tiles">
-      <div><span class="lab2">Last election</span>23 Jan 2022</div><div><span class="lab2">Seats</span>50 multi-member</div><div><span class="lab2">System</span>Party-list PR</div><div><span class="lab2">Term</span>5 years</div><div><span class="lab2">Voting</span>18+, legal duty</div><div><span class="lab2">Threshold</span>5%</div>
+      <div><span class="lab2">Last election</span>6 Dec 2026</div><div><span class="lab2">Seats</span>50 multi-member</div><div><span class="lab2">System</span>Party-list PR</div><div><span class="lab2">Term</span>5 years</div><div><span class="lab2">Voting</span>18+, legal duty</div><div><span class="lab2">Threshold</span>5%</div>
     </div>
   </details>
 
@@ -339,7 +339,7 @@ h3{font-size:14px;font-weight:600;text-align:center;margin:0 0 12px}
     </div>
   </div>
 
-  <p class="src">Sources: Yüksek Seçim Kurulu (YSK), 2022 general election results and 2026 district seat allocation; GADM 2.8; geoBoundaries; UN Security Council Resolution 541 (1983); Natural Earth; Statistics Institute of the TRNC; Freedom House, Freedom in the World 2026; ACE Electoral Knowledge Network; IFES ElectionGuide; Wikipedia.</p>
+  <p class="src">Sources: Yüksek Seçim Kurulu (YSK), 2026 general election results (as published by Kıbrıs Seçim); Havadis (21 Dec 2026), district party-stamp votes; GADM 2.8; geoBoundaries; UN Security Council Resolution 541 (1983); Natural Earth; Statistics Institute of the TRNC; Freedom House, Freedom in the World 2026; ACE Electoral Knowledge Network; IFES ElectionGuide; Wikipedia.</p>
 </div>
 
 <script>
@@ -351,24 +351,23 @@ var DIST = [
   {id:'Güzelyurt',seats:3},{id:'İskele',seats:5},{id:'Lefke',seats:2}
 ];
 var TOTAL_SEATS = 50, MAJ = 26, THRESH = 5, TAPER = 0.2;
-/* votes per district, order: Lefkoşa, Gazimağusa, Girne, Güzelyurt, İskele, Lefke (YSK national table) */
+/* official 2026 votes per district, order: Lefkoşa, Gazimağusa, Girne, Güzelyurt, İskele, Lefke. Independents (364 votes) are omitted. */
 var PARTIES = [
-  {id:'UBP',acr:'UBP',name:'National Unity Party',color:'#2563c9',slider:true,s22:25,v:[649407,526485,443902,122736,201703,81535],gv:[602108, 549739, 370884, 169199, 254855, 78983]},
-  {id:'CTP',acr:'CTP',name:'Republican Turkish Party',color:'#d62839',slider:true,s22:18,v:[526137,423685,357744,97685,161885,64972],gv:[594081, 385342, 355085, 121985, 112619, 62996]},
-  {id:'DP',acr:'DP',name:'Democratic Party',color:'#e8771a',slider:true,s22:3,v:[122059,99699,83439,22247,37394,14820],gv:[80167, 99533, 82262, 36350, 55088, 26258]},
-  {id:'HP',acr:'HP',name:"People's Party",color:'#a67c00',slider:true,s22:3,v:[111188,88983,75669,19688,33454,13281],gv:[118894, 79287, 69060, 19627, 46659, 8736]},
-  {id:'YDP',acr:'YDP',name:'Rebirth Party',color:'#1f9d6b',slider:true,s22:1,v:[105715,86042,72530,19542,32556,13062],gv:[58076, 107962, 86672, 18968, 50930, 6839]},
-  {id:'TDP',acr:'TDP',name:'Communal Democracy Party',color:'#c2398f',slider:true,s22:0,v:[72952,58102,50684,12948,21904,8628],gv:[101860, 43875, 41122, 14907, 13304, 10150]},
-  {id:'BY',acr:'BY',name:'Independence Path',color:'#7b4fd0',slider:false,s22:0,v:[32865,25643,21319,5701,9651,3907],gv:[50842, 14951, 19226, 8125, 2819, 3123]},
-  {id:'TKP',acr:'TKP-YG',name:'Communal Liberation Party – New Forces',color:'#8a5a44',slider:false,s22:0,v:[26370,20719,17341,4581,7603,3012],gv:[21366, 20203, 14970, 7518, 12341, 3228]},
-  {id:'IND',acr:'IND',name:'Independents',color:'#7c8794',slider:false,s22:0,indep:true,v:[282,313,0,0,215,0],gv:[250, 220, 170, 46, 113, 11]}
+  {id:'CTP',acr:'CTP',name:"Republican Turkish Party",color:'#d62839',slider:true,s26:25,v:[981776, 736332, 736332, 184083, 306805, 122722],gv:[19490, 15169, 14589, 4073, 5841, 2199]},
+  {id:'UBP',acr:'UBP',name:"National Unity Party",color:'#2563c9',slider:true,s26:18,v:[771360, 578520, 578520, 144630, 241050, 96420],gv:[14243, 13078, 9728, 3747, 5750, 1664]},
+  {id:'TDP',acr:'TDP',name:"Communal Democracy Party",color:'#c2398f',slider:true,s26:3,v:[194784, 146088, 146088, 36522, 60870, 24348],gv:[4979, 2573, 2559, 747, 945, 371]},
+  {id:'YDP',acr:'YDP',name:"Rebirth Party",color:'#1f9d6b',slider:true,s26:3,v:[171408, 128556, 128556, 32139, 53565, 21426],gv:[2127, 2661, 3554, 568, 1604, 199]},
+  {id:'DP',acr:'DP',name:"Democratic Party",color:'#e8771a',slider:true,s26:1,v:[137056, 102792, 102792, 25698, 42830, 17132],gv:[2140, 2643, 1456, 599, 1175, 553]},
+  {id:'HP',acr:'HP',name:"People's Party",color:'#a67c00',slider:true,s26:0,v:[123552, 92664, 92664, 23166, 38610, 15444],gv:[3136, 1538, 1738, 564, 552, 194]},
+  {id:'TAM',acr:'TAM',name:"TAM Party",color:'#0e8c9b',slider:false,s26:0,v:[43952, 32964, 32964, 8241, 13735, 5494],gv:[848, 431, 894, 266, 179, 129]},
+  {id:'BY',acr:'BY',name:"Independence Path",color:'#7b4fd0',slider:false,s26:0,v:[18112, 13584, 13584, 3396, 5660, 2264],gv:[602, 162, 201, 85, 45, 37]}
 ];
 /* hemicycle order, left to right (my choice) */
-var HEMI_ORDER = ['TKP','BY','TDP','CTP','HP','DP','UBP','YDP','IND'];
-var NAT_TOTAL = 5113984;
+var HEMI_ORDER = ['BY','TAM','TDP','CTP','HP','DP','UBP','YDP'];
+var NAT_TOTAL = 7631614;
 var byId = {}; PARTIES.forEach(function(p){byId[p.id]=p;});
 var dTot = DIST.map(function(d,j){return PARTIES.reduce(function(a,p){return a+p.v[j];},0);});
-/* gv: votes cast at each district's ballot boxes (all 50 candidates per party), used for geographic display only */
+/* gv: 2026 party-stamp votes by district, used for the map only */
 var gTot = DIST.map(function(d,j){return PARTIES.reduce(function(a,p){return a+p.gv[j];},0);});
 PARTIES.forEach(function(p){
   p.nat = p.v.reduce(function(a,b){return a+b;},0)/NAT_TOTAL*100;
@@ -532,7 +531,7 @@ function drawHemi(){
 /* ---------- table ---------- */
 function drawTable(){
   el('tbody').innerHTML=visibleParties().map(function(p){
-    var d=R.tot[p.id]-p.s22, ch = d>0?'+'+d : d<0?'−'+Math.abs(d) : '0';
+    var d=R.tot[p.id]-p.s26, ch = d>0?'+'+d : d<0?'−'+Math.abs(d) : '0';
     return '<tr><td><span class="lst" style="--c:'+p.color+'"><i></i><span>'+p.name+' ('+p.acr+')</span></span></td>'+
       '<td>'+fmt1(R.s[p.id])+'%</td><td class="seats">'+R.tot[p.id]+'</td><td style="color:'+(d>0?'var(--ok)':d<0?'var(--bad)':'var(--muted)')+'">'+ch+'</td></tr>';
   }).join('');
@@ -627,7 +626,7 @@ function drawTip(){
 }
 
 /* ---------- probability model ---------- */
-var MC={runs:1000,ve:10,se:3,res:null,coal:new Set(),hp:null,t:null,job:0}, SEED=20220123;
+var MC={runs:1000,ve:10,se:3,res:null,coal:new Set(),hp:null,t:null,job:0}, SEED=20261206;
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function gauss(r){var u=r()||1e-12,v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
 function pc(a,q){return a[Math.floor(q*(a.length-1))];}
